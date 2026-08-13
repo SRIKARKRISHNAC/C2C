@@ -1,0 +1,62 @@
+com.c2c.composeApp-lifecycle-process-2.8.7-0 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\0951da662caf33288f0d08faac27b7c5\transformed\lifecycle-process-2.8.7\res
+com.c2c.composeApp-material-ripple-release-1 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\172b8004a130b9b1bf05da50218dfb30\transformed\material-ripple-release\res
+com.c2c.composeApp-exifinterface-1.4.1-2 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\18290e98fef4dc31b5d4faf5572d0ea6\transformed\exifinterface-1.4.1\res
+com.c2c.composeApp-room-runtime-2.6.1-3 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\1d081053d1737e34673b52b474cfc4e7\transformed\room-runtime-2.6.1\res
+com.c2c.composeApp-datastore-preferences-release-4 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\232dd294a48ced215b97342caac9c075\transformed\datastore-preferences-release\res
+com.c2c.composeApp-savedstate-1.2.1-5 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\241368acd3695690be41773fb897a9b4\transformed\savedstate-1.2.1\res
+com.c2c.composeApp-navigation-runtime-2.7.7-6 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\2bbf650421e5f787d8572e7ecd5f4351\transformed\navigation-runtime-2.7.7\res
+com.c2c.composeApp-lifecycle-viewmodel-ktx-2.8.7-7 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\2fe28ed42cd278e8e4d523c6cfd15940\transformed\lifecycle-viewmodel-ktx-2.8.7\res
+com.c2c.composeApp-coil-core-release-8 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\33302d83b9e09d592c3c13ced847175a\transformed\coil-core-release\res
+com.c2c.composeApp-ui-release-9 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\340696da9ae5085c7e0bc7dc2bbb2a6a\transformed\ui-release\res
+com.c2c.composeApp-navigation-common-2.7.7-10 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\35b1fe4d8f5cf9c9263bff7093b8f524\transformed\navigation-common-2.7.7\res
+com.c2c.composeApp-appcompat-resources-1.7.0-11 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\37c065e902e76bd937d558403783e8fe\transformed\appcompat-resources-1.7.0\res
+com.c2c.composeApp-material-icons-core-release-12 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\3c2f19308ea0b90fb139047d6014bfdd\transformed\material-icons-core-release\res
+com.c2c.composeApp-core-1.15.0-13 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\3d30cf11c97b8be482d6a81cb9d13537\transformed\core-1.15.0\res
+com.c2c.composeApp-annotation-experimental-1.4.1-14 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\3d655bbaf9c1bdc7d527c026ebcd6e12\transformed\annotation-experimental-1.4.1\res
+com.c2c.composeApp-runtime-release-15 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\3df728861e22b2ceae26dcc5817d7789\transformed\runtime-release\res
+com.c2c.composeApp-lifecycle-viewmodel-release-16 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\3e801865be3912e85cb8e12eaad60218\transformed\lifecycle-viewmodel-release\res
+com.c2c.composeApp-lifecycle-runtime-release-17 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\413e2aea3f255c5eae8181ddf1c379f0\transformed\lifecycle-runtime-release\res
+com.c2c.composeApp-customview-poolingcontainer-1.0.0-18 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\45467ef4857379d0b168eb4aaa1c9ff1\transformed\customview-poolingcontainer-1.0.0\res
+com.c2c.composeApp-sqlite-2.4.0-19 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\46dcbf2415da1f4ba95bec75fb828aa4\transformed\sqlite-2.4.0\res
+com.c2c.composeApp-graphics-path-1.0.1-20 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\49e4c03ea10cd79ae9b0a4cccdb820b2\transformed\graphics-path-1.0.1\res
+com.c2c.composeApp-activity-1.9.0-21 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\511668fab4ce9df584f42e1143db3635\transformed\activity-1.9.0\res
+com.c2c.composeApp-ui-util-release-22 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\5344655c8d7f253d2836d46955840dcd\transformed\ui-util-release\res
+com.c2c.composeApp-foundation-layout-release-23 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\53b1aa7df2d06323227ec0bb3d9e8bad\transformed\foundation-layout-release\res
+com.c2c.composeApp-navigation-runtime-ktx-2.7.7-24 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\54e9dafe68ac0e11d12d6366f261d3e2\transformed\navigation-runtime-ktx-2.7.7\res
+com.c2c.composeApp-navigation-common-ktx-2.7.7-25 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\5b2dbff570dcd07c4440c418bd6d3ecb\transformed\navigation-common-ktx-2.7.7\res
+com.c2c.composeApp-savedstate-ktx-1.2.1-26 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\62653e0f0a68fc944ff63ce655aade1c\transformed\savedstate-ktx-1.2.1\res
+com.c2c.composeApp-datastore-release-27 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\6711519b644bf7dbc2a0b4876454fc74\transformed\datastore-release\res
+com.c2c.composeApp-lifecycle-livedata-core-2.8.7-28 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\690aa5360c100f741b003190ad7d97f0\transformed\lifecycle-livedata-core-2.8.7\res
+com.c2c.composeApp-lifecycle-viewmodel-compose-release-29 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\6f0fe9a08791405c1dcbd37c9b116028\transformed\lifecycle-viewmodel-compose-release\res
+com.c2c.composeApp-animation-core-release-30 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\6f11893549d1e961c6663e6950a2b3e5\transformed\animation-core-release\res
+com.c2c.composeApp-navigation-compose-2.7.7-31 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\782cfe879d9e933e180130624007c1b9\transformed\navigation-compose-2.7.7\res
+com.c2c.composeApp-ui-tooling-release-32 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\7ee32d9e1777b875d540993da0d93a0a\transformed\ui-tooling-release\res
+com.c2c.composeApp-core-ktx-1.15.0-33 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\81d305ade87362ef1eadb562d744178f\transformed\core-ktx-1.15.0\res
+com.c2c.composeApp-datastore-core-release-34 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\890cd5e15aab0ca6b3bbf12224d455b3\transformed\datastore-core-release\res
+com.c2c.composeApp-ui-unit-release-35 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\8be49ba3849293b90a5e342cb9699423\transformed\ui-unit-release\res
+com.c2c.composeApp-tracing-1.2.0-36 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\8c55a0ea8a1e9ddcfa9df96a9cd85233\transformed\tracing-1.2.0\res
+com.c2c.composeApp-lifecycle-viewmodel-savedstate-2.8.7-37 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\a1d2875c184db511faf1116f206b556e\transformed\lifecycle-viewmodel-savedstate-2.8.7\res
+com.c2c.composeApp-activity-compose-1.9.0-38 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\a90aa645b23c90a0160ba43efeb18759\transformed\activity-compose-1.9.0\res
+com.c2c.composeApp-startup-runtime-1.1.1-39 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\ac524d265e4d18c37b5106d8b02580ab\transformed\startup-runtime-1.1.1\res
+com.c2c.composeApp-emoji2-1.4.0-40 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\b109395ecd721fad1f7e0fef8fc046d2\transformed\emoji2-1.4.0\res
+com.c2c.composeApp-material-icons-extended-release-41 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\b247710ee63e14e024be3984b8e5d55e\transformed\material-icons-extended-release\res
+com.c2c.composeApp-ui-graphics-release-42 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\b6b85eacf782d3fe325be4e442a850a4\transformed\ui-graphics-release\res
+com.c2c.composeApp-runtime-saveable-release-43 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\ba74973d5f12ab5d486d1c1fc68e8868\transformed\runtime-saveable-release\res
+com.c2c.composeApp-lifecycle-runtime-ktx-release-44 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\c3e5aba9df17f834abcc1fc886fdda6f\transformed\lifecycle-runtime-ktx-release\res
+com.c2c.composeApp-activity-ktx-1.9.0-45 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\cc7fcb8b82ea2f60b36c0910d9cca932\transformed\activity-ktx-1.9.0\res
+com.c2c.composeApp-profileinstaller-1.4.1-46 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\d443d71fd2fa52680321f0622300d71a\transformed\profileinstaller-1.4.1\res
+com.c2c.composeApp-material3-release-47 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\decc48e9f6840afa4b41d1581bea453b\transformed\material3-release\res
+com.c2c.composeApp-foundation-release-48 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\df656f4b93106c27549d9484aa6a333c\transformed\foundation-release\res
+com.c2c.composeApp-ui-text-release-49 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\e5265511eda74812611ab30b96425540\transformed\ui-text-release\res
+com.c2c.composeApp-core-runtime-2.2.0-50 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\ed0ffa92c83f058ff44e6325c7ad9369\transformed\core-runtime-2.2.0\res
+com.c2c.composeApp-sqlite-framework-2.4.0-51 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\f56394c51ac4409d3fca9c6de357a1de\transformed\sqlite-framework-2.4.0\res
+com.c2c.composeApp-lifecycle-runtime-compose-release-52 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\f65760f7062659517b8bda34b8b06e14\transformed\lifecycle-runtime-compose-release\res
+com.c2c.composeApp-material-release-53 C:\Users\Srikar Krishna\.gradle\caches\8.14.5\transforms\f71360a46793d2c271f2e8e9f09c76ff\transformed\material-release\res
+com.c2c.composeApp-pngs-54 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\build\generated\res\pngs\debug
+com.c2c.composeApp-resValues-55 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\build\generated\res\resValues\debug
+com.c2c.composeApp-packageDebugResources-56 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.c2c.composeApp-packageDebugResources-57 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.c2c.composeApp-debug-58 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\build\intermediates\merged_res\debug\mergeDebugResources
+com.c2c.composeApp-androidMain-59 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\src\androidMain\res
+com.c2c.composeApp-debug-60 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\src\debug\res
+com.c2c.composeApp-main-61 C:\Users\Srikar Krishna\OneDrive\Documents\Default Project\C2CApp\composeApp\src\main\res
