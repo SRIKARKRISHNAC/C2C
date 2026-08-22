@@ -41,7 +41,6 @@ fun AppNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // Mock Garden and Economy data
     val mockGarden = remember {
         BloomGarden(
             userId = currentUserVar?.id ?: "guest",
@@ -58,7 +57,7 @@ fun AppNavHost(
         GemPackage("p3", "Pro", 499, 550, 50)
     )
 
-    val routesWithBottomBar = listOf("home", "chat", "garden", "reels")
+    val routesWithBottomBar = listOf("home", "chat", "garden")
     val shouldShowBottomBar = currentRoute in routesWithBottomBar
 
     Scaffold(
@@ -87,8 +86,12 @@ fun AppNavHost(
                 composable("home") {
                     HomeScreen(
                         onSearchClick = { navController.navigate("search") },
-                        onProfileClick = { navController.navigate("profile/${currentUserVar?.id}") },
+                        onProfileClick = { userId -> 
+                            val id = if(userId == "me") currentUserVar?.id else userId
+                            navController.navigate("profile/$id") 
+                        },
                         onNotificationsClick = { navController.navigate("notifications") },
+                        onGemsClick = { navController.navigate("gems") },
                         onPostClick = { post -> navController.navigate("post/${post.id}") }
                     )
                 }
@@ -108,6 +111,8 @@ fun AppNavHost(
                         onEditProfileClick = { navController.navigate("edit_profile") },
                         onFollowClick = { /* TODO */ },
                         onPostClick = { post -> navController.navigate("post/${post.id}") },
+                        onUserClick = { id -> navController.navigate("profile/$id") },
+                        onGemsClick = { navController.navigate("gems") },
                         onSettingsClick = { navController.navigate("settings") }
                     )
                 }
@@ -170,8 +175,12 @@ fun AppNavHost(
                 composable("chat") {
                     ChatListScreen(
                         onChatClick = { userId -> navController.navigate("chat_detail/$userId") },
-                        onProfileClick = { navController.navigate("profile/${currentUserVar?.id}") },
-                        onNotificationsClick = { navController.navigate("notifications") }
+                        onProfileClick = { userId -> 
+                            val id = if(userId == "me") currentUserVar?.id else userId
+                            navController.navigate("profile/$id") 
+                        },
+                        onNotificationsClick = { navController.navigate("notifications") },
+                        onGemsClick = { navController.navigate("gems") }
                     )
                 }
 
@@ -183,14 +192,18 @@ fun AppNavHost(
                     ChatDetailScreen(
                         userId = userId,
                         onBackClick = { navController.popBackStack() },
+                        onProfileClick = { id -> navController.navigate("profile/$id") },
                         playAudio = { audioName -> audioPlayer.playAsset("audio/$audioName") }
                     )
                 }
 
                 composable("reels") {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Reels Screen - Coming Soon", color = Color.White)
-                    }
+                    ReelsScreen(
+                        onProfileClick = { userId -> navController.navigate("profile/$userId") },
+                        onCreateReelClick = { navController.navigate("create_post") },
+                        onGemsClick = { navController.navigate("gems") },
+                        onBackClick = { navController.popBackStack() }
+                    )
                 }
             }
         }
@@ -209,7 +222,6 @@ fun C2CBottomBar(navController: NavHostController) {
             .navigationBarsPadding(),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // Transparent/Blur background effect
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -241,22 +253,20 @@ fun C2CBottomBar(navController: NavHostController) {
                 onClick = { navController.navigate("chat") { launchSingleTop = true } }
             )
             
-            // Large center FAB
             Spacer(modifier = Modifier.width(56.dp))
             
             NavItem(
-                icon = Icons.Default.Park, // Garden icon
+                icon = Icons.Default.Park,
                 selected = currentRoute == "garden",
                 onClick = { navController.navigate("garden") { launchSingleTop = true } }
             )
             NavItem(
-                icon = Icons.Default.VideoLibrary, // Reels icon
+                icon = Icons.Default.VideoLibrary,
                 selected = currentRoute == "reels",
                 onClick = { navController.navigate("reels") { launchSingleTop = true } }
             )
         }
 
-        // The Floating Plus Button
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -267,7 +277,7 @@ fun C2CBottomBar(navController: NavHostController) {
                     .size(56.dp)
                     .clickable { navController.navigate("create_post") },
                 shape = CircleShape,
-                color = Color(0xFF9575CD) // Purple color from screenshot
+                color = Color(0xFF9575CD)
             ) {
                 Icon(
                     Icons.Default.Add,

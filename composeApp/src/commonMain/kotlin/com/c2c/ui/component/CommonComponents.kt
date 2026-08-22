@@ -38,6 +38,7 @@ fun C2CTopAppBar(
     onBackClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     onNotificationsClick: (() -> Unit)? = null,
+    onGemsClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     CenterAlignedTopAppBar(
@@ -71,7 +72,14 @@ fun C2CTopAppBar(
             }
         },
         actions = {
-            if (onNotificationsClick != null || onProfileClick != null) {
+            if (onNotificationsClick != null || onProfileClick != null || onGemsClick != null) {
+                onGemsClick?.let {
+                    C2CIconButton(
+                        icon = Icons.Default.Diamond,
+                        onClick = it,
+                        tint = Color(0xFFB9F2FF)
+                    )
+                }
                 onNotificationsClick?.let {
                     C2CIconButton(
                         icon = Icons.Default.NotificationsNone,

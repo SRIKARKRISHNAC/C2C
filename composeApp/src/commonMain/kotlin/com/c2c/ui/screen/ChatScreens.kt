@@ -1,6 +1,7 @@
 package com.c2c.ui.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,12 +30,14 @@ import androidx.compose.ui.unit.sp
 import com.c2c.ui.component.C2CAvatar
 import com.c2c.ui.component.C2CSearchBar
 import com.c2c.ui.component.C2CTopAppBar
+import kotlinx.coroutines.launch
 
 @Composable
 fun ChatListScreen(
     onChatClick: (String) -> Unit,
-    onProfileClick: () -> Unit,
-    onNotificationsClick: () -> Unit
+    onProfileClick: (String) -> Unit,
+    onNotificationsClick: () -> Unit,
+    onGemsClick: () -> Unit
 ) {
     val allUsers = remember { 
         listOf(
@@ -51,74 +54,118 @@ fun ChatListScreen(
     val itemsPerPage = 8
     val pageCount = (allUsers.size + itemsPerPage - 1) / itemsPerPage
     val pagerState = rememberPagerState(pageCount = { pageCount })
+    var showNewChatDialog by remember { mutableStateOf(false) }
     
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
-        C2CTopAppBar(
-            onProfileClick = onProfileClick,
-            onNotificationsClick = onNotificationsClick
-        )
-        
-        C2CSearchBar(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            onSearchClick = { /* TODO */ }
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Main container
-        Box(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(32.dp))
-                .background(Color(0xFF333333))
-                .padding(top = 24.dp, bottom = 16.dp, start = 24.dp, end = 24.dp)
+                .fillMaxSize()
+                .background(Color.Black)
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.weight(1f)
-                ) { page ->
-                    val startIndex = page * itemsPerPage
-                    val pageUsers = allUsers.subList(startIndex, minOf(startIndex + itemsPerPage, allUsers.size))
-                    
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(32.dp),
-                        verticalArrangement = Arrangement.spacedBy(32.dp),
-                        userScrollEnabled = false // Pager handles scrolling
-                    ) {
-                        items(pageUsers) { userId ->
-                            ChatUserItem(userId = userId, onClick = { onChatClick(userId) })
+            C2CTopAppBar(
+                onProfileClick = { onProfileClick("me") },
+                onNotificationsClick = onNotificationsClick,
+                onGemsClick = onGemsClick
+            )
+            
+            C2CSearchBar(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                onSearchClick = { /* TODO */ }
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            // Main container
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(Color(0xFF333333))
+                    .padding(top = 24.dp, bottom = 16.dp, start = 24.dp, end = 24.dp)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.weight(1f)
+                    ) { page ->
+                        val startIndex = page * itemsPerPage
+                        val pageUsers = allUsers.subList(startIndex, minOf(startIndex + itemsPerPage, allUsers.size))
+                        
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(32.dp),
+                            verticalArrangement = Arrangement.spacedBy(32.dp),
+                            userScrollEnabled = false
+                        ) {
+                            items(pageUsers) { userId ->
+                                ChatUserItem(
+                                    userId = userId, 
+                                    onClick = { onChatClick(userId) }
+                                )
+                            }
                         }
                     }
-                }
-                
-                Spacer(modifier = Modifier.height(24.dp))
-                
-                // Page indicator
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(pageCount) { index ->
-                        val isSelected = pagerState.currentPage == index
-                        Box(
-                            modifier = Modifier
-                                .size(if (isSelected) 10.dp else 8.dp)
-                                .clip(CircleShape)
-                                .background(if (isSelected) Color(0xFFCE93D8) else Color.Gray)
-                        )
+                    
+                    Spacer(modifier = Modifier.height(24.dp))
+                    
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(pageCount) { index ->
+                            val isSelected = pagerState.currentPage == index
+                            Box(
+                                modifier = Modifier
+                                    .size(if (isSelected) 10.dp else 8.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) Color(0xFFCE93D8) else Color.Gray)
+                            )
+                        }
                     }
                 }
             }
         }
+        
+        // New Chat FAB
+        FloatingActionButton(
+            onClick = { showNewChatDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 32.dp, end = 24.dp),
+            containerColor = Color(0xFF9575CD),
+            contentColor = Color.White,
+            shape = CircleShape
+        ) {
+            Icon(Icons.Default.AddComment, contentDescription = "New Chat")
+        }
+    }
+    
+    if (showNewChatDialog) {
+        AlertDialog(
+            onDismissRequest = { showNewChatDialog = false },
+            containerColor = Color(0xFF1A1A1A),
+            title = { Text("New Message", color = Color.White) },
+            text = {
+                Column {
+                    ListItem(
+                        headlineContent = { Text("New Individual Chat", color = Color.White) },
+                        leadingContent = { Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFFCE93D8)) },
+                        modifier = Modifier.clickable { showNewChatDialog = false; /* TODO */ },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                    )
+                    ListItem(
+                        headlineContent = { Text("New Group", color = Color.White) },
+                        leadingContent = { Icon(Icons.Default.Group, contentDescription = null, tint = Color(0xFFCE93D8)) },
+                        modifier = Modifier.clickable { showNewChatDialog = false; /* TODO */ },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                    )
+                }
+            },
+            confirmButton = {}
+        )
     }
 }
 
@@ -134,7 +181,6 @@ fun ChatUserItem(userId: String, onClick: () -> Unit) {
                 name = userId,
                 modifier = Modifier.size(80.dp)
             )
-            // Purple badge
             Box(
                 modifier = Modifier
                     .size(24.dp)
@@ -147,7 +193,11 @@ fun ChatUserItem(userId: String, onClick: () -> Unit) {
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = userId, color = Color.White, fontSize = 14.sp)
+        Text(
+            text = userId, 
+            color = Color.White, 
+            fontSize = 14.sp
+        )
     }
 }
 
@@ -156,10 +206,14 @@ fun ChatUserItem(userId: String, onClick: () -> Unit) {
 fun ChatDetailScreen(
     userId: String,
     onBackClick: () -> Unit,
+    onProfileClick: (String) -> Unit,
     playAudio: (String) -> Unit
 ) {
     var messageText by remember { mutableStateOf("") }
     val messages = remember { mutableStateListOf<ChatMessage>() }
+    val isGroup = userId.contains("Group")
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     
     val audioMap = mapOf(
         "Fah" to "faaah.mp3",
@@ -173,13 +227,29 @@ fun ChatDetailScreen(
 
     Scaffold(
         containerColor = Color.Black,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        C2CAvatar(imageUrl = null, name = userId, modifier = Modifier.size(36.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { onProfileClick(userId) }
+                    ) {
+                        if (isGroup) {
+                            Box(modifier = Modifier.size(36.dp)) {
+                                C2CAvatar(imageUrl = null, name = "A", modifier = Modifier.size(24.dp).align(Alignment.TopStart))
+                                C2CAvatar(imageUrl = null, name = "B", modifier = Modifier.size(24.dp).align(Alignment.BottomEnd).border(1.dp, Color.Black, CircleShape))
+                            }
+                        } else {
+                            C2CAvatar(imageUrl = null, name = userId, modifier = Modifier.size(36.dp))
+                        }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(text = "ft.$userId", color = Color.White, fontSize = 16.sp)
+                        Column {
+                            Text(text = if (isGroup) userId else "ft.$userId", color = Color.White, fontSize = 16.sp)
+                            if (isGroup) {
+                                Text(text = "Riya, Rahul, Alex...", color = Color.Gray, fontSize = 10.sp)
+                            }
+                        }
                     }
                 },
                 navigationIcon = {
@@ -200,7 +270,6 @@ fun ChatDetailScreen(
                 .background(Color.Black)
                 .navigationBarsPadding()
                 .imePadding()) {
-                // Audio Quick Action Row
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -228,17 +297,23 @@ fun ChatDetailScreen(
                     onSend = {
                         if (messageText.isNotBlank()) {
                             messages.add(ChatMessage(text = messageText, isMe = true))
-                            
-                            // Automatic detection
                             val lowerText = messageText.lowercase()
                             audioMap.forEach { (label, audioFile) ->
                                 if (lowerText.contains(label.lowercase())) {
                                     playAudio(audioFile)
                                 }
                             }
-                            
                             messageText = ""
                         }
+                    },
+                    onCameraClick = {
+                        scope.launch { snackbarHostState.showSnackbar("Camera opened for $userId") }
+                    },
+                    onGifClick = {
+                        scope.launch { snackbarHostState.showSnackbar("GIF selector opened") }
+                    },
+                    onAddClick = {
+                        scope.launch { snackbarHostState.showSnackbar("Attachment menu opened") }
                     }
                 )
             }
@@ -250,8 +325,7 @@ fun ChatDetailScreen(
                 .padding(padding)
                 .background(Color.Black),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            reverseLayout = false
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(messages) { message ->
                 MessageBubble(message)
@@ -289,7 +363,10 @@ fun MessageBubble(message: ChatMessage) {
 fun ChatInputBar(
     text: String,
     onTextChange: (String) -> Unit,
-    onSend: () -> Unit
+    onSend: () -> Unit,
+    onCameraClick: () -> Unit = {},
+    onGifClick: () -> Unit = {},
+    onAddClick: () -> Unit = {}
 ) {
     Surface(
         modifier = Modifier
@@ -306,7 +383,7 @@ fun ChatInputBar(
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { /* Camera */ }) {
+            IconButton(onClick = onCameraClick) {
                 Icon(Icons.Default.PhotoCamera, contentDescription = "Camera", tint = Color.Gray)
             }
             
@@ -326,7 +403,7 @@ fun ChatInputBar(
                 )
             )
             
-            IconButton(onClick = onSend) {
+            IconButton(onClick = if (text.isNotBlank()) onSend else onAddClick) {
                 Icon(
                     imageVector = if (text.isNotBlank()) Icons.AutoMirrored.Filled.Send else Icons.Default.Add,
                     contentDescription = if (text.isNotBlank()) "Send" else "Add",
@@ -335,7 +412,7 @@ fun ChatInputBar(
             }
             
             if (text.isBlank()) {
-                IconButton(onClick = { /* GIF */ }) {
+                IconButton(onClick = onGifClick) {
                     Icon(Icons.Default.Gif, contentDescription = "GIF", tint = Color.Gray)
                 }
             }

@@ -37,10 +37,13 @@ fun ProfileScreen(
     onEditProfileClick: () -> Unit,
     onFollowClick: () -> Unit,
     onPostClick: (Post) -> Unit,
+    onUserClick: (String) -> Unit = {},
+    onGemsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {}
 ) {
     val posts = remember { generateUserPosts(user.id) }
     var showGrid by remember { mutableStateOf(true) }
+    var isFollowing by remember { mutableStateOf(false) }
     
     Scaffold(
         containerColor = Color.Black,
@@ -51,6 +54,7 @@ fun ProfileScreen(
                 onBackClick = onBackClick,
                 onNotificationsClick = null,
                 onProfileClick = null,
+                onGemsClick = onGemsClick,
                 actions = {
                     if (isOwnProfile) {
                         C2CIconButton(icon = Icons.Outlined.Settings, onClick = onSettingsClick)
@@ -65,7 +69,16 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxSize().padding(padding).background(Color.Black)
         ) {
             item {
-                ProfileHeader(user, isOwnProfile, onEditProfileClick, onFollowClick)
+                ProfileHeader(
+                    user = user, 
+                    isOwnProfile = isOwnProfile, 
+                    isFollowing = isFollowing,
+                    onEditProfileClick = onEditProfileClick, 
+                    onFollowClick = { 
+                        isFollowing = !isFollowing
+                        onFollowClick()
+                    }
+                )
             }
             
             item {
@@ -83,7 +96,11 @@ fun ProfileScreen(
             } else {
                 items(posts) { post ->
                     Box(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                        PostCard(post = post, onClick = { onPostClick(post) })
+                        PostCard(
+                            post = post, 
+                            onClick = { onPostClick(post) },
+                            onUserClick = { onUserClick(post.authorId) }
+                        )
                     }
                 }
             }
@@ -95,6 +112,7 @@ fun ProfileScreen(
 fun ProfileHeader(
     user: User,
     isOwnProfile: Boolean,
+    isFollowing: Boolean,
     onEditProfileClick: () -> Unit,
     onFollowClick: () -> Unit
 ) {
@@ -157,7 +175,12 @@ fun ProfileHeader(
         if (isOwnProfile) {
             C2CButton(text = "Edit Profile", variant = ButtonVariant.Outlined, onClick = onEditProfileClick, modifier = Modifier.width(200.dp))
         } else {
-            C2CButton(text = "Follow", onClick = onFollowClick, modifier = Modifier.width(200.dp))
+            C2CButton(
+                text = if (isFollowing) "Following" else "Follow", 
+                variant = if (isFollowing) ButtonVariant.Outlined else ButtonVariant.Primary,
+                onClick = onFollowClick, 
+                modifier = Modifier.width(200.dp)
+            )
         }
     }
 }
