@@ -26,11 +26,14 @@ fun GemShopScreen(
     onPurchaseClick: (GemPackage) -> Unit
 ) {
     Scaffold(
+        containerColor = Color.Black,
         topBar = {
             C2CTopAppBar(
                 title = "Gem Shop",
                 showBackButton = true,
-                onBackClick = onBackClick
+                onBackClick = onBackClick,
+                onNotificationsClick = null,
+                onProfileClick = null
             )
         }
     ) { padding ->
@@ -38,14 +41,15 @@ fun GemShopScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .background(Color.Black)
         ) {
             // Current balance
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                shape = RoundedCornerShape(16.dp)
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
+                shape = RoundedCornerShape(24.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(24.dp),
@@ -53,10 +57,10 @@ fun GemShopScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(text = "Your Balance", fontSize = 14.sp, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
-                        Text(text = "$currentGems 💎", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(text = "Your Balance", fontSize = 14.sp, color = Color.Gray)
+                        Text(text = "$currentGems 💎", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
-                    Text(text = "Top Up", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(text = "Top Up", style = MaterialTheme.typography.labelLarge, color = Color(0xFF00C853))
                 }
             }
             
@@ -64,13 +68,14 @@ fun GemShopScreen(
                 text = "Choose a Package",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
             
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 items(packages) { pkg ->
                     GemPackageItem(pkg = pkg, onPurchaseClick = onPurchaseClick)
@@ -85,9 +90,9 @@ fun GemPackageItem(pkg: GemPackage, onPurchaseClick: (GemPackage) -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (pkg.isPopular) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (pkg.isPopular) Color(0xFF2A2A2A) else Color(0xFF1A1A1A)
         ),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -96,35 +101,35 @@ fun GemPackageItem(pkg: GemPackage, onPurchaseClick: (GemPackage) -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = pkg.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(text = pkg.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
                     if (pkg.isPopular) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color(0xFF00C853),
                             shape = RoundedCornerShape(4.dp)
                         ) {
                             Text(
                                 text = "POPULAR",
                                 fontSize = 9.sp,
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = Color.White,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                                 fontWeight = FontWeight.Black
                             )
                         }
                     }
                 }
-                Text(text = "${pkg.totalGems} Gems", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = "${pkg.totalGems} Gems", fontSize = 14.sp, color = Color.Gray)
                 if (pkg.bonusGems > 0) {
-                    Text(text = "+${pkg.bonusGems} bonus included", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(text = "+${pkg.bonusGems} bonus included", fontSize = 11.sp, color = Color(0xFF00C853))
                 }
             }
             
             Button(
                 onClick = { onPurchaseClick(pkg) },
                 shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00C853))
             ) {
-                Text(text = "₹${pkg.priceInr}", fontWeight = FontWeight.Bold)
+                Text(text = "₹${pkg.priceInr}", fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }

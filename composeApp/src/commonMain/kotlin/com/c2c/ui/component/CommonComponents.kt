@@ -1,6 +1,7 @@
 package com.c2c.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,9 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,47 +32,97 @@ import coil3.compose.AsyncImage
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun C2CTopAppBar(
-    title: String,
+    title: String = "C2C",
     modifier: Modifier = Modifier,
     showBackButton: Boolean = false,
     onBackClick: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurface
-    )
+    onProfileClick: (() -> Unit)? = null,
+    onNotificationsClick: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
-    TopAppBar(
+    CenterAlignedTopAppBar(
         modifier = modifier,
-        title = { Text(text = title, fontWeight = FontWeight.Bold, fontSize = 20.sp) },
+        title = {
+            Text(
+                text = title,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = if (title == "C2C") 28.sp else 20.sp,
+                color = Color.White
+            )
+        },
         navigationIcon = {
             if (showBackButton) {
                 C2CIconButton(icon = Icons.Default.ArrowBack, onClick = onBackClick ?: {})
+            } else {
+                IconButton(onClick = { /* Menu */ }) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                    ) {
+                        Image(
+                            painter = painterResource(com.c2c.R.drawable.logo),
+                            contentDescription = "Logo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
             }
         },
-        actions = actions,
-        colors = colors
+        actions = {
+            if (onNotificationsClick != null || onProfileClick != null) {
+                onNotificationsClick?.let {
+                    C2CIconButton(
+                        icon = Icons.Default.NotificationsNone,
+                        onClick = it,
+                        tint = Color.White
+                    )
+                }
+                onProfileClick?.let {
+                    IconButton(onClick = it) {
+                        C2CAvatar(
+                            imageUrl = null,
+                            name = "User",
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                }
+            } else {
+                actions()
+            }
+        },
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            containerColor = Color.Black,
+            titleContentColor = Color.White
+        )
     )
 }
 
 @Composable
 fun C2CSearchBar(
     modifier: Modifier = Modifier,
-    hint: String = "Search creators, posts, hashtags...",
+    hint: String = "search....",
     onSearchClick: () -> Unit = {}
 ) {
     Box(modifier = modifier
         .fillMaxWidth()
-        .height(56.dp)
-        .clip(RoundedCornerShape(28.dp))
-        .background(MaterialTheme.colorScheme.surfaceVariant)
+        .height(50.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(Color(0xFF1A1A1A))
         .clickable { onSearchClick() }
         .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Default.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text = hint, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.Search,
+                contentDescription = "Search",
+                tint = Color.Gray,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(text = hint, color = Color.Gray, fontSize = 16.sp)
         }
     }
 }
@@ -86,7 +137,7 @@ fun C2CAvatar(
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(Color.White)
     ) {
         if (imageUrl != null) {
             AsyncImage(
@@ -96,39 +147,15 @@ fun C2CAvatar(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Text(text = name.initials(), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center))
+            Icon(
+                Icons.Default.Person,
+                contentDescription = name,
+                modifier = Modifier.fillMaxSize().padding(4.dp),
+                tint = Color.Black
+            )
         }
         if (showBorder) {
-            Box(modifier = Modifier.fillMaxSize().border(width = 2.dp, color = MaterialTheme.colorScheme.primary, shape = CircleShape))
-        }
-    }
-}
-
-@Composable
-fun C2CStatChip(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    isHighlighted: Boolean = false
-) {
-    Card(
-        modifier = modifier
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(imageVector = icon, contentDescription = null, tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-            Column {
-                Text(text = value, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-                Text(text = label, fontSize = 10.sp, color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Box(modifier = Modifier.fillMaxSize().border(width = 2.dp, color = Color(0xFF00C853), shape = CircleShape))
         }
     }
 }
@@ -148,23 +175,23 @@ fun C2CButton(
 
     val colors = when (variant) {
         ButtonVariant.Primary -> ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = Color(0xFF00C853),
+            contentColor = Color.White
         )
         ButtonVariant.Secondary -> ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
         ButtonVariant.Outlined -> ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.primary
+            contentColor = Color(0xFF00C853)
         )
         ButtonVariant.Text -> ButtonDefaults.textButtonColors(
-            contentColor = MaterialTheme.colorScheme.primary
+            contentColor = Color(0xFF00C853)
         )
     }
 
     val buttonModifier = if (variant == ButtonVariant.Outlined) {
-        modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+        modifier.border(1.dp, Color(0xFF00C853), RoundedCornerShape(8.dp))
     } else {
         modifier
     }
@@ -182,7 +209,7 @@ fun C2CButton(
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = if (variant == ButtonVariant.Primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                color = Color.White,
                 strokeWidth = 2.dp
             )
         } else {
@@ -196,7 +223,7 @@ fun C2CIconButton(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
+    tint: Color = Color.White,
     contentDescription: String? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -217,8 +244,8 @@ enum class ButtonVariant { Primary, Secondary, Outlined, Text }
 @Composable
 fun C2CRankBadge(rank: com.c2c.model.CreatorRank, modifier: Modifier = Modifier) {
     val (color, textColor) = when (rank) {
-        com.c2c.model.CreatorRank.Bronze -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        com.c2c.model.CreatorRank.Silver -> Color(0xFFE0E0E0) to Color.Black
+        com.c2c.model.CreatorRank.Bronze -> Color(0xFFCD7F32) to Color.White
+        com.c2c.model.CreatorRank.Silver -> Color(0xFFC0C0C0) to Color.Black
         com.c2c.model.CreatorRank.Gold -> Color(0xFFFFD700) to Color.Black
         com.c2c.model.CreatorRank.Platinum -> Color(0xFFE5E4E2) to Color.Black
         com.c2c.model.CreatorRank.Diamond -> Color(0xFFB9F2FF) to Color.Black
@@ -228,15 +255,16 @@ fun C2CRankBadge(rank: com.c2c.model.CreatorRank, modifier: Modifier = Modifier)
     }
     
     Card(
-        modifier = modifier.padding(4.dp),
-        colors = CardDefaults.cardColors(containerColor = color)
+        modifier = modifier.padding(2.dp),
+        colors = CardDefaults.cardColors(containerColor = color),
+        shape = RoundedCornerShape(4.dp)
     ) {
         Text(
             text = rank.label,
             fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
+            fontSize = 9.sp,
             color = textColor,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
         )
     }
 }

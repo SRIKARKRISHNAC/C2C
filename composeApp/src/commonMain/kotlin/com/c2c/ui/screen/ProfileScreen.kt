@@ -43,11 +43,14 @@ fun ProfileScreen(
     var showGrid by remember { mutableStateOf(true) }
     
     Scaffold(
+        containerColor = Color.Black,
         topBar = {
             C2CTopAppBar(
                 title = if (isOwnProfile) "My Profile" else "@${user.username}",
                 showBackButton = true,
                 onBackClick = onBackClick,
+                onNotificationsClick = null,
+                onProfileClick = null,
                 actions = {
                     if (isOwnProfile) {
                         C2CIconButton(icon = Icons.Outlined.Settings, onClick = onSettingsClick)
@@ -59,7 +62,7 @@ fun ProfileScreen(
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding)
+            modifier = Modifier.fillMaxSize().padding(padding).background(Color.Black)
         ) {
             item {
                 ProfileHeader(user, isOwnProfile, onEditProfileClick, onFollowClick)
@@ -79,7 +82,7 @@ fun ProfileScreen(
                 }
             } else {
                 items(posts) { post ->
-                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                         PostCard(post = post, onClick = { onPostClick(post) })
                     }
                 }
@@ -104,7 +107,7 @@ fun ProfileHeader(
             contentScale = ContentScale.Crop
         )
         
-        // Dark overlay on cover for text readability if needed
+        // Dark overlay on cover
         Box(modifier = Modifier.fillMaxWidth().height(180.dp).background(Color.Black.copy(alpha = 0.2f)))
         
         // Avatar and Info
@@ -115,7 +118,7 @@ fun ProfileHeader(
             C2CAvatar(
                 imageUrl = user.avatarUrl,
                 name = user.displayName,
-                modifier = Modifier.size(100.dp).border(4.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                modifier = Modifier.size(100.dp).border(4.dp, Color.Black, CircleShape),
                 showBorder = false
             )
             
@@ -124,14 +127,15 @@ fun ProfileHeader(
             Text(
                 text = user.displayName,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = Color.White
             )
             
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "@${user.username}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = "@${user.username}", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
                 if (user.isVerified) {
                     Spacer(modifier = Modifier.width(4.dp))
-                    Icon(Icons.Default.CheckCircle, contentDescription = "Verified", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.CheckCircle, contentDescription = "Verified", tint = Color(0xFF00C853), modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -143,6 +147,7 @@ fun ProfileHeader(
                 text = user.bio,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
+                color = Color.White,
                 modifier = Modifier.padding(horizontal = 32.dp)
             )
         }
@@ -160,9 +165,9 @@ fun ProfileHeader(
 @Composable
 fun ProfileStatsSection(user: User) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Reputation Header
@@ -172,8 +177,8 @@ fun ProfileStatsSection(user: User) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(text = "Reputation Score", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(text = user.reputationScore.currentScore.kFormat(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                    Text(text = "Reputation Score", style = MaterialTheme.typography.labelMedium, color = Color(0xFF00C853))
+                    Text(text = user.reputationScore.currentScore.kFormat(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = Color.White)
                 }
                 C2CRankBadge(user.reputationScore.rank)
             }
@@ -183,15 +188,15 @@ fun ProfileStatsSection(user: User) {
             // Rank Progress
             Column {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(text = "Rank Progress", style = MaterialTheme.typography.labelSmall)
-                    Text(text = "${(user.reputationScore.rankProgress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(text = "Rank Progress", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(text = "${(user.reputationScore.rankProgress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 LinearProgressIndicator(
                     progress = { user.reputationScore.rankProgress },
                     modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                    color = Color(0xFF00C853),
+                    trackColor = Color(0xFF2A2A2A)
                 )
             }
             
@@ -211,15 +216,15 @@ fun ProfileStatsSection(user: User) {
 @Composable
 fun StatItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = value, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text(text = label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = value, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+        Text(text = label, fontSize = 10.sp, color = Color.Gray)
     }
 }
 
 @Composable
 fun ProfileTabs(showGrid: Boolean, onTabChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         TabButton(selected = showGrid, icon = Icons.Default.GridView, label = "Grid", onClick = { onTabChange(true) }, modifier = Modifier.weight(1f))
@@ -239,12 +244,12 @@ fun TabButton(selected: Boolean, icon: ImageVector, label: String, onClick: () -
 
 @Composable
 fun PostGridSection(posts: List<Post>, onPostClick: (Post) -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 24.dp)) {
         val rows = posts.chunked(3)
         rows.forEach { rowPosts ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rowPosts.forEach { post ->
-                    Box(modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onPostClick(post) }) {
+                    Box(modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp)).clickable { onPostClick(post) }) {
                         AsyncImage(
                             model = post.mediaUrls.firstOrNull(),
                             contentDescription = null,
@@ -279,7 +284,7 @@ private fun generateUserPosts(userId: String): List<Post> {
 
 private fun Long.kFormat(): String = when {
     this >= 1_000_000 -> "%.1fM".format(this / 1_000_000.0)
-    this >= 1_000 -> "%.1fK".format(this / 1_000.0)
+    this >= 1_000 -> "%.1fK".format(this / 1_000.0).replace(".0K", "k")
     else -> this.toString()
 }
 

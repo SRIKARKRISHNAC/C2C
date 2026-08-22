@@ -35,11 +35,14 @@ fun GardenScreen(
     onShareClick: () -> Unit
 ) {
     Scaffold(
+        containerColor = Color.Black,
         topBar = {
             C2CTopAppBar(
                 title = "Your Garden",
                 showBackButton = true,
                 onBackClick = onBackClick,
+                onNotificationsClick = null,
+                onProfileClick = null,
                 actions = {
                     C2CIconButton(icon = Icons.Default.Share, onClick = onShareClick)
                 }
@@ -50,14 +53,7 @@ fun GardenScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                        )
-                    )
-                )
+                .background(Color.Black)
         ) {
             // Season & Biome Info
             SeasonInfoCard(season = garden.season, biome = garden.currentBiome)
@@ -88,7 +84,7 @@ fun SeasonInfoCard(season: Season, biome: BiomeType) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(
@@ -97,14 +93,14 @@ fun SeasonInfoCard(season: Season, biome: BiomeType) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text(text = season.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(text = "Biome: ${biome.name}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = season.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(text = "Biome: ${biome.name}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             }
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                    .background(Color(0xFF9575CD).copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = "🌿", fontSize = 20.sp)
@@ -125,13 +121,14 @@ fun EmptyGardenView() {
         Text(
             text = "Your garden is empty",
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = Color.White
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "Save posts or interact deeply with creators to plant your first bloom.",
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = Color.Gray
         )
     }
 }
@@ -178,13 +175,14 @@ fun BloomItem(bloom: Bloom) {
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            color = Color.White
         )
         
         Text(
             text = "Day ${bloom.ageInDays}",
             fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = Color.Gray
         )
     }
 }

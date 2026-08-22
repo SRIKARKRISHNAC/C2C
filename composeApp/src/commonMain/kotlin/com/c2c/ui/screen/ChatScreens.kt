@@ -3,12 +3,19 @@ package com.c2c.ui.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,7 +36,21 @@ fun ChatListScreen(
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit
 ) {
-    val users = remember { List(8) { "user_${it + 1}" } }
+    val allUsers = remember { 
+        listOf(
+            "Riyaaturplace", "Rahul.pvt_2006", "sarahcodes", "alex_creator", 
+            "dev_dan", "mike_kmp", "lisa_ui", "tom_tech",
+            "user_9", "user_10", "user_11", "user_12",
+            "user_13", "user_14", "user_15", "user_16",
+            "user_17", "user_18", "user_19", "user_20",
+            "user_21", "user_22", "user_23", "user_24",
+            "user_25", "user_26", "user_27", "user_28",
+            "user_29", "user_30", "user_31", "user_32"
+        ) 
+    }
+    val itemsPerPage = 8
+    val pageCount = (allUsers.size + itemsPerPage - 1) / itemsPerPage
+    val pagerState = rememberPagerState(pageCount = { pageCount })
     
     Column(
         modifier = Modifier
@@ -55,41 +76,49 @@ fun ChatListScreen(
                 .weight(1f)
                 .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(32.dp))
-                .background(Color(0xFF555555)) // Grey container from screenshot
-                .padding(24.dp)
+                .background(Color(0xFF333333))
+                .padding(top = 24.dp, bottom = 16.dp, start = 24.dp, end = 24.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
-                    verticalArrangement = Arrangement.spacedBy(32.dp)
-                ) {
-                    items(users) { userId ->
-                        ChatUserItem(userId = userId, onClick = { onChatClick(userId) })
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.weight(1f)
+                ) { page ->
+                    val startIndex = page * itemsPerPage
+                    val pageUsers = allUsers.subList(startIndex, minOf(startIndex + itemsPerPage, allUsers.size))
+                    
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(32.dp),
+                        verticalArrangement = Arrangement.spacedBy(32.dp),
+                        userScrollEnabled = false // Pager handles scrolling
+                    ) {
+                        items(pageUsers) { userId ->
+                            ChatUserItem(userId = userId, onClick = { onChatClick(userId) })
+                        }
                     }
                 }
                 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(24.dp))
                 
                 // Page indicator
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    repeat(4) { index ->
+                    repeat(pageCount) { index ->
+                        val isSelected = pagerState.currentPage == index
                         Box(
                             modifier = Modifier
-                                .size(if (index == 0) 10.dp else 8.dp)
+                                .size(if (isSelected) 10.dp else 8.dp)
                                 .clip(CircleShape)
-                                .background(if (index == 0) Color(0xFFCE93D8) else Color.LightGray)
+                                .background(if (isSelected) Color(0xFFCE93D8) else Color.Gray)
                         )
                     }
                 }
             }
         }
-        
-        Spacer(modifier = Modifier.height(100.dp)) // Padding for bottom nav
     }
 }
 
@@ -118,7 +147,7 @@ fun ChatUserItem(userId: String, onClick: () -> Unit) {
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = userId, color = Color.LightGray, fontSize = 14.sp)
+        Text(text = userId, color = Color.White, fontSize = 14.sp)
     }
 }
 
@@ -132,18 +161,18 @@ fun ChatDetailScreen(
     var messageText by remember { mutableStateOf("") }
     val messages = remember { mutableStateListOf<ChatMessage>() }
     
-    val keywords = mapOf(
-        "fah" to "faaah.mp3",
-        "huh" to "HUH.mp3",
-        "sorry" to "sorry.mp3",
-        "meme" to "meme_1.mp3",
-        "haha" to "laughing.mp3",
-        "lol" to "laughing.mp3",
-        "gm" to "good-morning.mp3",
-        "gn" to "good-night.mp3"
+    val audioMap = mapOf(
+        "Fah" to "faaah.mp3",
+        "Huh" to "HUH.mp3",
+        "Sorry" to "sorry.mp3",
+        "Meme" to "meme_1.mp3",
+        "Haha" to "laughing.mp3",
+        "GM" to "good-morning.mp3",
+        "GN" to "good-night.mp3"
     )
 
     Scaffold(
+        containerColor = Color.Black,
         topBar = {
             TopAppBar(
                 title = {
@@ -155,7 +184,7 @@ fun ChatDetailScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                 },
                 actions = {
@@ -167,34 +196,91 @@ fun ChatDetailScreen(
             )
         },
         bottomBar = {
-            ChatInputBar(
-                text = messageText,
-                onTextChange = { messageText = it },
-                onSend = {
-                    if (messageText.isNotBlank()) {
-                        messages.add(ChatMessage(text = messageText, isMe = true))
-                        
-                        // Check for keywords
-                        val words = messageText.lowercase().split(" ", ".", "!", "?")
-                        words.forEach { word ->
-                            keywords[word]?.let { audioFile ->
-                                playAudio(it)
-                            }
-                        }
-                        
-                        messageText = ""
+            Column(modifier = Modifier
+                .background(Color.Black)
+                .navigationBarsPadding()
+                .imePadding()) {
+                // Audio Quick Action Row
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black)
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(audioMap.keys.toList()) { label ->
+                        SuggestionChip(
+                            onClick = { playAudio(audioMap[label]!!) },
+                            label = { Text(label, fontSize = 12.sp) },
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = Color(0xFF9575CD).copy(alpha = 0.2f),
+                                labelColor = Color(0xFFCE93D8)
+                            ),
+                            border = null,
+                            shape = RoundedCornerShape(16.dp)
+                        )
                     }
                 }
-            )
+                
+                ChatInputBar(
+                    text = messageText,
+                    onTextChange = { messageText = it },
+                    onSend = {
+                        if (messageText.isNotBlank()) {
+                            messages.add(ChatMessage(text = messageText, isMe = true))
+                            
+                            // Automatic detection
+                            val lowerText = messageText.lowercase()
+                            audioMap.forEach { (label, audioFile) ->
+                                if (lowerText.contains(label.lowercase())) {
+                                    playAudio(audioFile)
+                                }
+                            }
+                            
+                            messageText = ""
+                        }
+                    }
+                )
+            }
         }
     ) { padding ->
-        Box(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color.Black)
+                .background(Color.Black),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            reverseLayout = false
         ) {
-            // Message list would go here
+            items(messages) { message ->
+                MessageBubble(message)
+            }
+        }
+    }
+}
+
+@Composable
+fun MessageBubble(message: ChatMessage) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = if (message.isMe) Alignment.CenterEnd else Alignment.CenterStart
+    ) {
+        Surface(
+            color = if (message.isMe) Color(0xFF9575CD) else Color(0xFF2A2A2A),
+            shape = RoundedCornerShape(
+                topStart = 16.dp,
+                topEnd = 16.dp,
+                bottomStart = if (message.isMe) 16.dp else 0.dp,
+                bottomEnd = if (message.isMe) 0.dp else 16.dp
+            )
+        ) {
+            Text(
+                text = message.text,
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                fontSize = 14.sp
+            )
         }
     }
 }
@@ -241,11 +327,17 @@ fun ChatInputBar(
             )
             
             IconButton(onClick = onSend) {
-                Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.Gray)
+                Icon(
+                    imageVector = if (text.isNotBlank()) Icons.AutoMirrored.Filled.Send else Icons.Default.Add,
+                    contentDescription = if (text.isNotBlank()) "Send" else "Add",
+                    tint = if (text.isNotBlank()) Color(0xFF9575CD) else Color.Gray
+                )
             }
             
-            IconButton(onClick = { /* GIF */ }) {
-                Icon(Icons.Default.Gif, contentDescription = "GIF", tint = Color.Gray)
+            if (text.isBlank()) {
+                IconButton(onClick = { /* GIF */ }) {
+                    Icon(Icons.Default.Gif, contentDescription = "GIF", tint = Color.Gray)
+                }
             }
         }
     }

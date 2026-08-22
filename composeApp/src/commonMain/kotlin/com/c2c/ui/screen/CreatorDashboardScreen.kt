@@ -32,6 +32,7 @@ fun CreatorDashboardScreen(
 ) {
     val scrollState = rememberScrollState()
     Scaffold(
+        containerColor = Color.Black,
         topBar = {
             C2CTopAppBar(
                 title = "Creator Dashboard",
@@ -55,7 +56,7 @@ fun CreatorDashboardScreen(
             EarningsOverviewCard(earnings, onPayoutClick)
             
             // Content Insights
-            Text(text = "Content Insights", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(text = "Content Insights", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
             PerformanceMetricsGrid()
             
             // Violations (Integrity)
@@ -73,7 +74,8 @@ fun CreatorDashboardScreen(
 fun ReputationOverviewCard(score: ReputationScore) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f))
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
@@ -82,27 +84,28 @@ fun ReputationOverviewCard(score: ReputationScore) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(text = "Current RS", style = MaterialTheme.typography.labelMedium)
-                    Text(text = score.currentScore.kFormat(), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+                    Text(text = "Current RS", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    Text(text = score.currentScore.kFormat(), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = Color(0xFF00C853))
                 }
                 C2CRankBadge(score.rank)
             }
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            Text(text = "Growth to ${score.nextRank?.label ?: "Max"}", style = MaterialTheme.typography.labelSmall)
+            Text(text = "Growth to ${score.nextRank?.label ?: "Max"}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
             Spacer(modifier = Modifier.height(4.dp))
             LinearProgressIndicator(
                 progress = { score.rankProgress },
                 modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
-                color = MaterialTheme.colorScheme.primary
+                color = Color(0xFF00C853),
+                trackColor = Color(0xFF2A2A2A)
             )
             
             Spacer(modifier = Modifier.height(16.dp))
             
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                RPDetail(label = "Earned RP", value = score.totalPositiveRP.kFormat(), color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                RPDetail(label = "Lost RP", value = score.totalNegativeRP.kFormat(), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                RPDetail(label = "Earned RP", value = score.totalPositiveRP.kFormat(), color = Color(0xFF00C853), modifier = Modifier.weight(1f))
+                RPDetail(label = "Lost RP", value = score.totalNegativeRP.kFormat(), color = Color.Red, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -111,16 +114,20 @@ fun ReputationOverviewCard(score: ReputationScore) {
 @Composable
 fun RPDetail(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
         Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
 @Composable
 fun EarningsOverviewCard(earnings: CreatorEarnings, onPayoutClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A))
+    ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(text = "Earnings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(text = "Earnings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
             
             Spacer(modifier = Modifier.height(16.dp))
             
@@ -137,13 +144,14 @@ fun EarningsOverviewCard(earnings: CreatorEarnings, onPayoutClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text(text = "Pending Payout", style = MaterialTheme.typography.labelSmall)
-                    Text(text = "₹${earnings.pendingPayout.formatCurrency()}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(text = "Pending Payout", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(text = "₹${earnings.pendingPayout.formatCurrency()}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 Button(
                     onClick = onPayoutClick,
                     enabled = earnings.pendingPayout >= 100,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00C853))
                 ) {
                     Text(text = "Withdraw")
                 }
@@ -155,8 +163,8 @@ fun EarningsOverviewCard(earnings: CreatorEarnings, onPayoutClick: () -> Unit) {
 @Composable
 fun EarningItem(label: String, value: String) {
     Column {
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+        Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
     }
 }
 
@@ -170,24 +178,32 @@ fun PerformanceMetricsGrid() {
 
 @Composable
 fun MetricCard(title: String, value: String, trend: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A))
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.labelSmall)
-            Text(text = value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(text = trend, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(text = title, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            Text(text = value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(text = trend, style = MaterialTheme.typography.labelSmall, color = Color(0xFF00C853))
         }
     }
 }
 
 @Composable
 fun ViolationHistoryCard(violations: List<Violation>) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f))) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF2A1A1A))
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Integrity Report", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+            Text(text = "Integrity Report", style = MaterialTheme.typography.titleSmall, color = Color.Red)
             violations.forEach { violation ->
                 Row(modifier = Modifier.padding(vertical = 4.dp)) {
-                    Text(text = "• ${violation.type.name}: ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Text(text = "${violation.penalty} RP", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    Text(text = "• ${violation.type.name}: ", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
+                    Text(text = "${violation.penalty} RP", color = Color.Red, fontSize = 12.sp)
                 }
             }
         }
@@ -197,7 +213,7 @@ fun ViolationHistoryCard(violations: List<Violation>) {
 @Composable
 fun QuickActionsCard() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = "Quick Actions", style = MaterialTheme.typography.titleSmall)
+        Text(text = "Quick Actions", style = MaterialTheme.typography.titleSmall, color = Color.White)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionIcon(icon = Icons.Default.Add, label = "Post", modifier = Modifier.weight(1f))
             ActionIcon(icon = Icons.Default.TrendingUp, label = "Analytics", modifier = Modifier.weight(1f))
@@ -213,14 +229,14 @@ fun ActionIcon(icon: ImageVector, label: String, modifier: Modifier = Modifier) 
         Surface(
             modifier = Modifier.size(56.dp),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant
+            color = Color(0xFF1A1A1A)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = label)
+                Icon(icon, contentDescription = label, tint = Color.White)
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(text = label, style = MaterialTheme.typography.labelSmall)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = Color.White)
     }
 }
 

@@ -8,10 +8,12 @@ import androidx.compose.ui.Modifier
 import com.c2c.ui.navigation.AppNavHost
 import com.c2c.ui.theme.C2CTheme
 import com.c2c.model.User
+import com.c2c.util.AudioPlayer
 
 @Composable
 fun C2CApp(
     currentUser: User?,
+    audioPlayer: AudioPlayer,
     onLoginSuccess: (User) -> Unit,
     onLogout: () -> Unit
 ) {
@@ -22,6 +24,7 @@ fun C2CApp(
         ) {
             AppNavHost(
                 currentUser = currentUser,
+                audioPlayer = audioPlayer,
                 onLoginSuccess = onLoginSuccess,
                 onLogout = onLogout
             )
