@@ -6,6 +6,8 @@ build/
 # Android Studio
 .idea/
 *.iml
+.idea/caches/
+deviceStreaming.xml
 
 # Kotlin
 .kotlin/
