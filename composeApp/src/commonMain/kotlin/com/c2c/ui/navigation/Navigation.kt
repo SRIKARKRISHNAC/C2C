@@ -28,6 +28,8 @@ import com.c2c.model.*
 import com.c2c.ui.component.C2CIconButton
 import com.c2c.util.AudioPlayer
 import kotlinx.datetime.LocalDate
+import com.c2c.ui.viewmodel.*
+import com.c2c.repository.*
 
 @Composable
 fun AppNavHost(
@@ -36,18 +38,37 @@ fun AppNavHost(
     onLoginSuccess: (User) -> Unit,
     onLogout: () -> Unit
 ) {
+    val userRepository = remember { SupabaseUserRepository() }
+    val postRepository = remember { SupabasePostRepository() }
+    val chatRepository = remember { SupabaseChatRepository() }
+    val authViewModel = remember { AuthViewModel(userRepository) }
+    val postViewModel = remember { PostViewModel(postRepository) }
+    val chatViewModel = remember { ChatViewModel(chatRepository) }
+    
     val navController = rememberNavController()
     var currentUserVar by remember { mutableStateOf(currentUser) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    // Sync currentUserVar with authViewModel and handle auto-navigation for persisted sessions
+    val authUser by authViewModel.currentUser.collectAsState()
+    LaunchedEffect(authUser, currentRoute) {
+        currentUserVar = authUser
+        if (authUser != null && currentRoute == "auth") {
+            navController.navigate("home") {
+                popUpTo("auth") { inclusive = true }
+            }
+        } else if (authUser == null && currentRoute != null && currentRoute != "auth") {
+            navController.navigate("auth") {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
+
     val mockGarden = remember {
         BloomGarden(
             userId = currentUserVar?.id ?: "guest",
-            blooms = listOf(
-                Bloom(id = "1", creatorId = "c1", creatorUsername = "tech_guru", creatorRank = CreatorRank.Gold, seedType = SeedType.Save, growthStage = GrowthStage.Blooming),
-                Bloom(id = "2", creatorId = "c2", creatorUsername = "art_vibes", creatorRank = CreatorRank.Silver, seedType = SeedType.FullRewatch, growthStage = GrowthStage.Growing)
-            )
+            blooms = emptyList()
         )
     }
     
@@ -69,142 +90,156 @@ fun AppNavHost(
             }
         }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            NavHost(navController, startDestination = if (currentUserVar != null) "home" else "auth") {
-                composable("auth") {
-                    AuthScreen(
-                        onLoginSuccess = { user ->
-                            currentUserVar = user
-                            onLoginSuccess(user)
-                            navController.navigate("home") { popUpTo("auth") { inclusive = true } }
-                        },
-                        onSwitchToRegister = { },
-                        onSwitchToLogin = { }
-                    )
-                }
+        NavHost(
+            navController, 
+            startDestination = if (currentUserVar != null) "home" else "auth",
+            modifier = Modifier.background(Color.Black)
+        ) {
+            composable("auth") {
+                AuthScreen(
+                    viewModel = authViewModel,
+                    onLoginSuccess = { user ->
+                        onLoginSuccess(user)
+                        navController.navigate("home") { popUpTo("auth") { inclusive = true } }
+                    }
+                )
+            }
+            
+            composable("home") {
+                HomeScreen(
+                    viewModel = postViewModel,
+                    modifier = Modifier.padding(padding),
+                    onSearchClick = { navController.navigate("search") },
+                    onProfileClick = { userId -> 
+                        val id = if(userId == "me") currentUserVar?.id else userId
+                        navController.navigate("profile/$id") 
+                    },
+                    onNotificationsClick = { navController.navigate("notifications") },
+                    onGemsClick = { navController.navigate("gems") },
+                    onPostClick = { post -> navController.navigate("post/${post.id}") }
+                )
+            }
+            
+            composable(
+                route = "profile/{userId}",
+                arguments = listOf(navArgument("userId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val userId = backStackEntry.arguments?.getString("userId") ?: ""
+                val isOwnProfile = userId == currentUserVar?.id
+                val profileUser = if (isOwnProfile) currentUserVar!! else generateMockUser(userId)
                 
-                composable("home") {
-                    HomeScreen(
-                        onSearchClick = { navController.navigate("search") },
-                        onProfileClick = { userId -> 
-                            val id = if(userId == "me") currentUserVar?.id else userId
-                            navController.navigate("profile/$id") 
-                        },
-                        onNotificationsClick = { navController.navigate("notifications") },
-                        onGemsClick = { navController.navigate("gems") },
-                        onPostClick = { post -> navController.navigate("post/${post.id}") }
-                    )
-                }
-                
-                composable(
-                    route = "profile/{userId}",
-                    arguments = listOf(navArgument("userId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val userId = backStackEntry.arguments?.getString("userId") ?: ""
-                    val isOwnProfile = userId == currentUserVar?.id
-                    val profileUser = if (isOwnProfile) currentUserVar!! else generateMockUser(userId)
-                    
-                    ProfileScreen(
-                        user = profileUser,
-                        isOwnProfile = isOwnProfile,
-                        onBackClick = { navController.popBackStack() },
-                        onEditProfileClick = { navController.navigate("edit_profile") },
-                        onFollowClick = { /* TODO */ },
-                        onPostClick = { post -> navController.navigate("post/${post.id}") },
-                        onUserClick = { id -> navController.navigate("profile/$id") },
-                        onGemsClick = { navController.navigate("gems") },
-                        onSettingsClick = { navController.navigate("settings") }
-                    )
-                }
-                
-                composable("creator_dashboard") {
-                    CreatorDashboardScreen(
-                        reputationScore = currentUserVar?.reputationScore ?: ReputationScore(),
-                        earnings = CreatorEarnings(creatorId = currentUserVar?.id ?: ""),
-                        onBackClick = { navController.popBackStack() },
-                        onPayoutClick = { /* TODO */ }
-                    )
-                }
-                
-                composable("search") {
-                    SearchScreen(onBackClick = { navController.popBackStack() })
-                }
-                
-                composable("create_post") {
-                    CreatePostScreen(onBackClick = { navController.popBackStack() })
-                }
-                
-                composable("post/{postId}") { backStackEntry ->
-                    val postId = backStackEntry.arguments?.getString("postId") ?: ""
-                    PostDetailScreen(post = generateMockPost(postId), onBackClick = { navController.popBackStack() })
-                }
-                
-                composable("settings") {
-                    SettingsScreen(onBackClick = { navController.popBackStack() }, onLogout = {
-                        currentUserVar = null
-                        onLogout()
-                        navController.navigate("auth") { popUpTo(0) { inclusive = true } }
-                    })
-                }
-                
-                composable("edit_profile") {
-                    EditProfileScreen(onBackClick = { navController.popBackStack() })
-                }
-                
-                composable("garden") {
-                    GardenScreen(
-                        garden = mockGarden,
-                        onBackClick = { navController.popBackStack() },
-                        onShareClick = { /* TODO */ }
-                    )
-                }
-                
-                composable("gems") {
-                    GemShopScreen(
-                        currentGems = 2450,
-                        packages = mockPackages,
-                        onBackClick = { navController.popBackStack() },
-                        onPurchaseClick = { /* TODO */ }
-                    )
-                }
-                
-                composable("notifications") {
-                    NotificationsScreen(onBackClick = { navController.popBackStack() })
-                }
-                
-                composable("chat") {
-                    ChatListScreen(
-                        onChatClick = { userId -> navController.navigate("chat_detail/$userId") },
-                        onProfileClick = { userId -> 
-                            val id = if(userId == "me") currentUserVar?.id else userId
-                            navController.navigate("profile/$id") 
-                        },
-                        onNotificationsClick = { navController.navigate("notifications") },
-                        onGemsClick = { navController.navigate("gems") }
-                    )
-                }
+                ProfileScreen(
+                    user = profileUser,
+                    isOwnProfile = isOwnProfile,
+                    onBackClick = { navController.popBackStack() },
+                    onEditProfileClick = { navController.navigate("edit_profile") },
+                    onFollowClick = { /* TODO */ },
+                    onPostClick = { post -> navController.navigate("post/${post.id}") },
+                    onUserClick = { id -> navController.navigate("profile/$id") },
+                    onGemsClick = { navController.navigate("gems") },
+                    onSettingsClick = { navController.navigate("settings") }
+                )
+            }
+            
+            composable("creator_dashboard") {
+                CreatorDashboardScreen(
+                    reputationScore = currentUserVar?.reputationScore ?: ReputationScore(),
+                    earnings = CreatorEarnings(creatorId = currentUserVar?.id ?: ""),
+                    onBackClick = { navController.popBackStack() },
+                    onPayoutClick = { /* TODO */ }
+                )
+            }
+            
+            composable("search") {
+                SearchScreen(onBackClick = { navController.popBackStack() })
+            }
+            
+            composable("create_post") {
+                CreatePostScreen(
+                    currentUser = currentUserVar,
+                    viewModel = postViewModel,
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+            
+            composable("post/{postId}") { backStackEntry ->
+                val postId = backStackEntry.arguments?.getString("postId") ?: ""
+                PostDetailScreen(post = generateMockPost(postId), onBackClick = { navController.popBackStack() })
+            }
+            
+            composable("settings") {
+                SettingsScreen(onBackClick = { navController.popBackStack() }, onLogout = {
+                    authViewModel.logout()
+                    navController.navigate("auth") { popUpTo(0) { inclusive = true } }
+                })
+            }
+            
+            composable("edit_profile") {
+                EditProfileScreen(
+                    currentUser = currentUserVar,
+                    viewModel = authViewModel,
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+            
+            composable("garden") {
+                GardenScreen(
+                    modifier = Modifier.padding(padding),
+                    garden = mockGarden,
+                    onBackClick = { navController.popBackStack() },
+                    onShareClick = { /* TODO */ }
+                )
+            }
+            
+            composable("gems") {
+                GemShopScreen(
+                    currentGems = 2450,
+                    packages = mockPackages,
+                    onBackClick = { navController.popBackStack() },
+                    onPurchaseClick = { /* TODO */ }
+                )
+            }
+            
+            composable("notifications") {
+                NotificationsScreen(onBackClick = { navController.popBackStack() })
+            }
+            
+            composable("chat") {
+                ChatListScreen(
+                    modifier = Modifier.padding(padding),
+                    onChatClick = { userId -> navController.navigate("chat_detail/$userId") },
+                    onProfileClick = { userId -> 
+                        val id = if(userId == "me") currentUserVar?.id else userId
+                        navController.navigate("profile/$id") 
+                    },
+                    onNotificationsClick = { navController.navigate("notifications") },
+                    onGemsClick = { navController.navigate("gems") }
+                )
+            }
 
-                composable(
-                    route = "chat_detail/{userId}",
-                    arguments = listOf(navArgument("userId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val userId = backStackEntry.arguments?.getString("userId") ?: ""
-                    ChatDetailScreen(
-                        userId = userId,
-                        onBackClick = { navController.popBackStack() },
-                        onProfileClick = { id -> navController.navigate("profile/$id") },
-                        playAudio = { audioName -> audioPlayer.playAsset("audio/$audioName") }
-                    )
-                }
+            composable(
+                route = "chat_detail/{userId}",
+                arguments = listOf(navArgument("userId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val userId = backStackEntry.arguments?.getString("userId") ?: ""
+                ChatDetailScreen(
+                    userId = userId,
+                    viewModel = chatViewModel,
+                    onBackClick = { navController.popBackStack() },
+                    onProfileClick = { id -> navController.navigate("profile/$id") },
+                    playAudio = { audioName -> audioPlayer.playAsset("audio/$audioName") }
+                )
+            }
 
-                composable("reels") {
-                    ReelsScreen(
-                        onProfileClick = { userId -> navController.navigate("profile/$userId") },
-                        onCreateReelClick = { navController.navigate("create_post") },
-                        onGemsClick = { navController.navigate("gems") },
-                        onBackClick = { navController.popBackStack() }
-                    )
-                }
+            composable("reels") {
+                ReelsScreen(
+                    viewModel = postViewModel,
+                    onProfileClick = { userId -> navController.navigate("profile/$userId") },
+                    onCreateReelClick = { navController.navigate("create_post") },
+                    onGemsClick = { navController.navigate("gems") },
+                    onBackClick = { navController.popBackStack() },
+                    onPostClick = { post -> navController.navigate("post/${post.id}") }
+                )
             }
         }
     }
@@ -307,28 +342,25 @@ fun RowScope.NavItem(
 private fun generateMockUser(userId: String): User {
     return User(
         id = userId,
-        username = "user_$userId",
-        displayName = "User $userId",
-        email = "user$userId@c2c.app",
-        phoneNumber = "+1234567890",
-        dateOfBirth = LocalDate(1995, 1, 1),
-        country = "US",
-        reputationScore = ReputationScore(currentScore = 5000, rank = CreatorRank.Silver),
-        followerCount = 1000,
-        followingCount = 500,
-        postCount = 25
+        username = userId.substringBefore("@"),
+        displayName = userId.substringBefore("@"),
+        email = if (userId.contains("@")) userId else "$userId@c2c.app",
+        phoneNumber = "",
+        dateOfBirth = LocalDate(2000, 1, 1),
+        country = "IN",
+        reputationScore = ReputationScore()
     )
 }
 
 private fun generateMockPost(postId: String): Post {
     return Post(
         id = postId,
-        authorId = "creator_1",
-        contentType = ContentType.ShortVideo,
-        mediaUrls = listOf("https://picsum.photos/seed/$postId/720/1280"),
-        caption = "This is a detailed view of post $postId",
+        authorId = "Creator",
+        contentType = ContentType.Image,
+        mediaUrls = listOf("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1080&q=80"),
+        caption = "Post $postId",
         category = ContentCategory.Technology,
-        tags = listOf("featured", "trending"),
-        metrics = PostMetrics(views = 5000, likes = 120, saves = 45)
+        tags = listOf("#c2c"),
+        metrics = PostMetrics()
     )
 }

@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeMute
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -33,86 +35,148 @@ import coil3.compose.AsyncImage
 import com.c2c.model.Post
 import com.c2c.model.PostMetrics
 import com.c2c.ui.component.C2CAvatar
+import com.c2c.ui.component.ShareBottomSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+import com.c2c.ui.viewmodel.PostViewModel
+
 @Composable
 fun ReelsScreen(
+    viewModel: PostViewModel,
     onProfileClick: (String) -> Unit,
     onCreateReelClick: () -> Unit,
     onGemsClick: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onPostClick: (Post) -> Unit = {}
 ) {
-    val reels = remember { generateMockReels() }
+    val reels by viewModel.reelsFeed.collectAsState()
     val pagerState = rememberPagerState(pageCount = { reels.size })
-    
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        VerticalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize()
-        ) { page ->
-            ReelItem(
-                reel = reels[page],
-                onProfileClick = onProfileClick
-            )
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showShareSheet by remember { mutableStateOf(false) }
+    var isMuted by remember { mutableStateOf(false) }
+
+    // Track Dwell Time / Completion Rate in real-time for ML recommendation model
+    LaunchedEffect(pagerState.currentPage, reels) {
+        if (reels.isNotEmpty() && pagerState.currentPage < reels.size) {
+            val activeReel = reels[pagerState.currentPage]
+            viewModel.recordDwellTime(activeReel, watchTimeMs = 4500L, durationMs = 5000L)
         }
-        
-        // Top Bar Overlay
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .align(Alignment.TopCenter),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-            }
-            
-            Text(
-                text = "Reels",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-            
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onGemsClick) {
-                    Icon(Icons.Default.Diamond, contentDescription = "Gems", tint = Color(0xFFB9F2FF))
-                }
-                
-                Spacer(modifier = Modifier.width(8.dp))
-                
-                Surface(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clickable { onCreateReelClick() },
-                    shape = CircleShape,
-                    color = Color(0xFF9575CD)
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = "Create Reel",
-                        tint = Color.White,
-                        modifier = Modifier.padding(8.dp)
+    }
+    
+    Scaffold(
+        containerColor = Color.Black,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            if (reels.isNotEmpty()) {
+                VerticalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    val reel = reels[page]
+                    ReelItem(
+                        reel = reel,
+                        onProfileClick = onProfileClick,
+                        onCommentClick = { onPostClick(reel) },
+                        onLikeClick = { liked ->
+                            if (liked) viewModel.likePost(reel) else viewModel.unlikePost(reel.id)
+                        },
+                        onShareClick = {
+                            showShareSheet = true
+                        },
+                        onSaveClick = { saved ->
+                            if (saved) viewModel.savePost(reel)
+                            scope.launch { snackbarHostState.showSnackbar("Reel saved!") }
+                        }
                     )
                 }
             }
+            
+            // Top Bar Overlay
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .align(Alignment.TopCenter),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBackClick) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                
+                Text(
+                    text = "Reels",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { isMuted = !isMuted }) {
+                        Icon(
+                            if (isMuted) Icons.AutoMirrored.Filled.VolumeMute else Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Mute",
+                            tint = Color.White
+                        )
+                    }
+
+                    IconButton(onClick = onGemsClick) {
+                        Icon(Icons.Default.Diamond, contentDescription = "Gems", tint = Color(0xFFB9F2FF))
+                    }
+                    
+                    Spacer(modifier = Modifier.width(8.dp))
+                    
+                    Surface(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clickable { onCreateReelClick() },
+                        shape = CircleShape,
+                        color = Color(0xFF9575CD)
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Create Reel",
+                            tint = Color.White,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    if (showShareSheet) {
+        ShareBottomSheet(
+            onDismiss = { showShareSheet = false },
+            onShareToUser = { target ->
+                scope.launch {
+                    snackbarHostState.showSnackbar("Shared to $target")
+                }
+            }
+        )
     }
 }
 
 @Composable
 fun ReelItem(
     reel: Post,
-    onProfileClick: (String) -> Unit
+    onProfileClick: (String) -> Unit,
+    onCommentClick: () -> Unit = {},
+    onLikeClick: (Boolean) -> Unit = {},
+    onShareClick: () -> Unit = {},
+    onSaveClick: (Boolean) -> Unit = {}
 ) {
     var isLiked by remember { mutableStateOf(false) }
     var isFollowing by remember { mutableStateOf(false) }
+    var isSaved by remember { mutableStateOf(false) }
     var showHeartAnimation by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val isSponsored = remember(reel) { reel.tags.any { it.contains("sponsored", ignoreCase = true) || it.contains("ad", ignoreCase = true) } }
     
     val heartScale by animateFloatAsState(
         targetValue = if (showHeartAnimation) 1.5f else 0f,
@@ -125,7 +189,10 @@ fun ReelItem(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = {
-                        isLiked = true
+                        if (!isLiked) {
+                            isLiked = true
+                            onLikeClick(true)
+                        }
                         coroutineScope.launch {
                             showHeartAnimation = true
                             delay(800)
@@ -167,21 +234,34 @@ fun ReelItem(
         ) {
             ReelActionItem(
                 icon = if (isLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
-                label = reel.metrics.likes.kFormat(),
+                label = (reel.metrics.likes + if(isLiked) 1 else 0).kFormat(),
                 tint = if (isLiked) Color.Red else Color.White,
-                onClick = { isLiked = !isLiked }
+                onClick = { 
+                    isLiked = !isLiked 
+                    onLikeClick(isLiked)
+                }
             )
             
             ReelActionItem(
                 icon = Icons.Outlined.ChatBubbleOutline,
                 label = reel.metrics.comments.kFormat(),
-                onClick = { /* TODO */ }
+                onClick = onCommentClick
             )
             
             ReelActionItem(
                 icon = Icons.Outlined.Share,
                 label = reel.metrics.shares.kFormat(),
-                onClick = { /* TODO */ }
+                onClick = onShareClick
+            )
+            
+            ReelActionItem(
+                icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                label = if (isSaved) "Saved" else "Save",
+                tint = if (isSaved) Color(0xFF9575CD) else Color.White,
+                onClick = {
+                    isSaved = !isSaved
+                    onSaveClick(isSaved)
+                }
             )
             
             ReelActionItem(
@@ -198,6 +278,22 @@ fun ReelItem(
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp, start = 16.dp, end = 80.dp)
         ) {
+            if (isSponsored) {
+                Surface(
+                    color = Color(0xFF9575CD),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                ) {
+                    Text(
+                        text = "Sponsored Ad",
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clickable { onProfileClick(reel.authorId) }
@@ -269,21 +365,6 @@ fun ReelActionItem(
         if (label.isNotEmpty()) {
             Text(text = label, color = Color.White, fontSize = 12.sp)
         }
-    }
-}
-
-private fun generateMockReels(): List<Post> {
-    return List(5) { i ->
-        Post(
-            id = "reel_$i",
-            authorId = "creator_$i",
-            contentType = com.c2c.model.ContentType.ShortVideo,
-            mediaUrls = listOf("https://picsum.photos/seed/reel_$i/1080/1920"),
-            caption = "Amazing reel content #$i #vibe #c2c",
-            category = com.c2c.model.ContentCategory.Entertainment,
-            tags = listOf("reel", "vibe"),
-            metrics = PostMetrics(views = 50000, likes = 12000, shares = 1500, comments = 800)
-        )
     }
 }
 

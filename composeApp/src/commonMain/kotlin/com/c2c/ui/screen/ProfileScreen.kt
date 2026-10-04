@@ -1,6 +1,6 @@
 package com.c2c.ui.screen
 
-import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.c2c.model.*
 import com.c2c.ui.component.*
+import com.c2c.ui.component.ShareBottomSheet
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +39,7 @@ fun ProfileScreen(
     onEditProfileClick: () -> Unit,
     onFollowClick: () -> Unit,
     onPostClick: (Post) -> Unit,
+
     onUserClick: (String) -> Unit = {},
     onGemsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {}
@@ -44,9 +47,14 @@ fun ProfileScreen(
     val posts = remember { generateUserPosts(user.id) }
     var showGrid by remember { mutableStateOf(true) }
     var isFollowing by remember { mutableStateOf(false) }
+    var showGiftDialog by remember { mutableStateOf(false) }
+    var showShareSheet by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     
     Scaffold(
         containerColor = Color.Black,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             C2CTopAppBar(
                 title = if (isOwnProfile) "My Profile" else "@${user.username}",
@@ -66,7 +74,10 @@ fun ProfileScreen(
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).background(Color.Black)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .background(Color.Black)
         ) {
             item {
                 ProfileHeader(
@@ -77,7 +88,8 @@ fun ProfileScreen(
                     onFollowClick = { 
                         isFollowing = !isFollowing
                         onFollowClick()
-                    }
+                    },
+                    onGiftClick = { showGiftDialog = true }
                 )
             }
             
@@ -99,12 +111,42 @@ fun ProfileScreen(
                         PostCard(
                             post = post, 
                             onClick = { onPostClick(post) },
-                            onUserClick = { onUserClick(post.authorId) }
+                            onUserClick = { onUserClick(post.authorId) },
+                            onShareClick = {
+                                showShareSheet = true
+                            },
+                            onSaveClick = { saved ->
+                                scope.launch { 
+                                    snackbarHostState.showSnackbar(if (saved) "Post saved!" else "Post removed from saves") 
+                                }
+                            }
                         )
                     }
                 }
             }
         }
+    }
+
+    if (showShareSheet) {
+        ShareBottomSheet(
+            onDismiss = { showShareSheet = false },
+            onShareToUser = { target ->
+                scope.launch {
+                    snackbarHostState.showSnackbar("Shared to $target")
+                }
+            }
+        )
+    }
+
+    if (showGiftDialog) {
+        GiftGemsDialog(
+            username = user.username,
+            onDismiss = { showGiftDialog = false },
+            onGiftSent = { amount ->
+                showGiftDialog = false
+                // TODO: Update local balance mock
+            }
+        )
     }
 }
 
@@ -114,7 +156,8 @@ fun ProfileHeader(
     isOwnProfile: Boolean,
     isFollowing: Boolean,
     onEditProfileClick: () -> Unit,
-    onFollowClick: () -> Unit
+    onFollowClick: () -> Unit,
+    onGiftClick: () -> Unit
 ) {
     Box(modifier = Modifier.fillMaxWidth().height(260.dp)) {
         // Cover Image
@@ -175,14 +218,84 @@ fun ProfileHeader(
         if (isOwnProfile) {
             C2CButton(text = "Edit Profile", variant = ButtonVariant.Outlined, onClick = onEditProfileClick, modifier = Modifier.width(200.dp))
         } else {
-            C2CButton(
-                text = if (isFollowing) "Following" else "Follow", 
-                variant = if (isFollowing) ButtonVariant.Outlined else ButtonVariant.Primary,
-                onClick = onFollowClick, 
-                modifier = Modifier.width(200.dp)
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                C2CButton(
+                    text = if (isFollowing) "Following" else "Follow", 
+                    variant = if (isFollowing) ButtonVariant.Outlined else ButtonVariant.Primary,
+                    onClick = onFollowClick, 
+                    modifier = Modifier.weight(1f)
+                )
+                C2CButton(
+                    text = "Gift 💎",
+                    variant = ButtonVariant.Secondary,
+                    onClick = onGiftClick,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
+}
+
+@Composable
+fun GiftGemsDialog(
+    username: String,
+    onDismiss: () -> Unit,
+    onGiftSent: (Int) -> Unit
+) {
+    var amount by remember { mutableStateOf("50") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF1A1A1A),
+        title = { Text("Gift Gems to @$username", color = Color.White) },
+        text = {
+            Column {
+                Text("Select or enter amount", color = Color.Gray, fontSize = 12.sp)
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(10, 50, 100, 500).forEach { valAmt ->
+                        val isSelected = amount == valAmt.toString()
+                        Surface(
+                            modifier = Modifier.weight(1f).clickable { amount = valAmt.toString() },
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) Color(0xFF9575CD) else Color(0xFF2A2A2A),
+                            border = if (isSelected) null else BorderStroke(1.dp, Color.Gray)
+                        ) {
+                            Text(
+                                text = valAmt.toString(),
+                                color = Color.White,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                TextField(
+                    value = amount,
+                    onValueChange = { if (it.all { char -> char.isDigit() }) amount = it },
+                    placeholder = { Text("Custom amount", color = Color.Gray) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xFF2A2A2A),
+                        unfocusedContainerColor = Color(0xFF2A2A2A),
+                        focusedIndicatorColor = Color(0xFF9575CD)
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            C2CButton(
+                text = "Send 💎",
+                onClick = { onGiftSent(amount.toIntOrNull() ?: 0) },
+                enabled = (amount.toIntOrNull() ?: 0) > 0
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = Color.Gray)
+            }
+        }
+    )
 }
 
 @Composable

@@ -33,21 +33,34 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 
+import com.c2c.ui.viewmodel.AuthViewModel
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+
 @Composable
 fun AuthScreen(
-    onLoginSuccess: (com.c2c.model.User) -> Unit,
-    onSwitchToRegister: () -> Unit,
-    onSwitchToLogin: () -> Unit
+    viewModel: AuthViewModel,
+    onLoginSuccess: (com.c2c.model.User) -> Unit
 ) {
     var isLogin by remember { mutableStateOf(true) }
     
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         InteractiveBackground()
         
         if (isLogin) {
-            LoginScreen(onLoginSuccess = onLoginSuccess, onSwitchToRegister = { isLogin = false })
+            LoginScreen(
+                viewModel = viewModel,
+                onLoginSuccess = onLoginSuccess, 
+                onSwitchToRegister = { isLogin = false }
+            )
         } else {
-            RegisterScreen(onRegisterSuccess = onLoginSuccess, onSwitchToLogin = { isLogin = true })
+            RegisterScreen(
+                viewModel = viewModel,
+                onRegisterSuccess = onLoginSuccess, 
+                onSwitchToLogin = { isLogin = true }
+            )
         }
     }
 }
@@ -99,6 +112,7 @@ fun InteractiveBackground() {
 
 @Composable
 fun LoginScreen(
+    viewModel: AuthViewModel,
     onLoginSuccess: (com.c2c.model.User) -> Unit,
     onSwitchToRegister: () -> Unit
 ) {
@@ -141,8 +155,9 @@ fun LoginScreen(
             AuthTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = "Email or Phone",
-                leadingIcon = Icons.Default.Email
+                label = "Email",
+                leadingIcon = Icons.Default.Email,
+                keyboardType = KeyboardType.Email
             )
             
             AuthTextField(
@@ -150,7 +165,8 @@ fun LoginScreen(
                 onValueChange = { password = it },
                 label = "Password",
                 leadingIcon = Icons.Default.Lock,
-                isPassword = true
+                isPassword = true,
+                keyboardType = KeyboardType.Password
             )
             
             if (errorMessage.isNotBlank()) {
@@ -163,32 +179,25 @@ fun LoginScreen(
                 text = "Sign In",
                 onClick = {
                     if (email.isNotBlank() && password.isNotBlank()) {
-                        val mockUser = com.c2c.model.User(
-                            id = "demo_user_1",
-                            username = "alexcreator",
-                            displayName = "Alex Chen",
+                        isLoading = true
+                        viewModel.login(
                             email = email,
-                            phoneNumber = "+1234567890",
-                            dateOfBirth = LocalDate(1995, 6, 15),
-                            country = "US",
-                            bio = "Tech educator & builder 🚀",
-                            avatarUrl = "https://api.dicebear.com/7.x/avataaars/svg?seed=alex",
-                            reputationScore = com.c2c.model.ReputationScore(
-                                currentScore = 45_000,
-                                rank = com.c2c.model.CreatorRank.Gold
-                                ),
-                            followerCount = 12_500,
-                            followingCount = 342,
-                            postCount = 87,
-                            isVerified = true,
-                            isIdentityVerified = true
+                            password = password,
+                            onSuccess = {
+                                isLoading = false
+                                onLoginSuccess(it)
+                            },
+                            onError = {
+                                isLoading = false
+                                errorMessage = it
+                            }
                         )
-                        onLoginSuccess(mockUser)
                     } else {
                         errorMessage = "Please enter email and password"
                     }
                 },
-                enabled = !isLoading
+                enabled = !isLoading,
+                isLoading = isLoading
             )
         }
         
@@ -238,6 +247,7 @@ fun LoginScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegisterScreen(
+    viewModel: AuthViewModel,
     onRegisterSuccess: (com.c2c.model.User) -> Unit,
     onSwitchToLogin: () -> Unit
 ) {
@@ -248,7 +258,7 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var dateOfBirth by remember { mutableStateOf<LocalDate?>(null) }
-    var country by remember { mutableStateOf("US") }
+    var country by remember { mutableStateOf("IN") }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     
@@ -315,8 +325,8 @@ fun RegisterScreen(
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
             AuthTextField(value = name, onValueChange = { name = it }, label = "Full Name", leadingIcon = Icons.Default.Person)
             AuthTextField(value = username, onValueChange = { username = it }, label = "Username", leadingIcon = Icons.Default.AlternateEmail)
-            AuthTextField(value = email, onValueChange = { email = it }, label = "Email", leadingIcon = Icons.Default.Email)
-            AuthTextField(value = phone, onValueChange = { phone = it }, label = "Phone Number", leadingIcon = Icons.Default.Phone)
+            AuthTextField(value = email, onValueChange = { email = it }, label = "Email", leadingIcon = Icons.Default.Email, keyboardType = KeyboardType.Email)
+            AuthTextField(value = phone, onValueChange = { phone = it }, label = "Phone Number", leadingIcon = Icons.Default.Phone, keyboardType = KeyboardType.Phone)
             
             // Date of Birth Field
             Box(modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }) {
@@ -330,9 +340,9 @@ fun RegisterScreen(
                 )
             }
             
-            AuthTextField(value = country, onValueChange = { country = it }, label = "Country", leadingIcon = Icons.Default.Public)
-            AuthTextField(value = password, onValueChange = { password = it }, label = "Password", leadingIcon = Icons.Default.Lock, isPassword = true)
-            AuthTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, label = "Confirm Password", leadingIcon = Icons.Default.Lock, isPassword = true)
+            AuthTextField(value = country, onValueChange = { country = it }, label = "Country (e.g. IN)", leadingIcon = Icons.Default.Public)
+            AuthTextField(value = password, onValueChange = { password = it }, label = "Password", leadingIcon = Icons.Default.Lock, isPassword = true, keyboardType = KeyboardType.Password)
+            AuthTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, label = "Confirm Password", leadingIcon = Icons.Default.Lock, isPassword = true, keyboardType = KeyboardType.Password)
             
             if (errorMessage.isNotBlank()) {
                 Text(text = errorMessage, fontSize = 13.sp, color = Color.Red)
@@ -343,9 +353,14 @@ fun RegisterScreen(
             C2CButton(
                 text = "Create Account",
                 onClick = {
-                    if (name.isNotBlank() && username.isNotBlank()) {
+                    if (name.isNotBlank() && username.isNotBlank() && email.isNotBlank() && password.isNotBlank()) {
+                        if (password != confirmPassword) {
+                            errorMessage = "Passwords do not match"
+                            return@C2CButton
+                        }
+                        isLoading = true
                         val newUser = com.c2c.model.User(
-                            id = "user_${System.currentTimeMillis()}",
+                            id = "", // Will be set by Supabase
                             username = username,
                             displayName = name,
                             email = email,
@@ -354,12 +369,28 @@ fun RegisterScreen(
                             country = country,
                             reputationScore = com.c2c.model.ReputationScore()
                         )
-                        onRegisterSuccess(newUser)
+                        viewModel.register(
+                            user = newUser,
+                            password = password,
+                            onSuccess = {
+                                isLoading = false
+                                if (it.id.isEmpty()) {
+                                    errorMessage = "Success! Please check your email to confirm your account."
+                                } else {
+                                    onRegisterSuccess(it)
+                                }
+                            },
+                            onError = {
+                                isLoading = false
+                                errorMessage = it
+                            }
+                        )
                     } else {
-                        errorMessage = "Please fill in all fields"
+                        errorMessage = "Please fill in all required fields"
                     }
                 },
-                enabled = !isLoading
+                enabled = !isLoading,
+                isLoading = isLoading
             )
         }
         
@@ -392,7 +423,8 @@ fun AuthTextField(
     leadingIcon: ImageVector,
     modifier: Modifier = Modifier,
     isPassword: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text
 ) {
     OutlinedTextField(
         value = value,
@@ -402,7 +434,8 @@ fun AuthTextField(
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
         enabled = enabled,
-        visualTransformation = if (isPassword) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White,

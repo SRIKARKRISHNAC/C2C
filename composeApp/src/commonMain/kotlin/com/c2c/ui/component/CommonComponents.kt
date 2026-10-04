@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -38,6 +40,7 @@ fun C2CTopAppBar(
     onBackClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     onNotificationsClick: (() -> Unit)? = null,
+    notificationCount: Int = 0,
     onGemsClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -81,11 +84,21 @@ fun C2CTopAppBar(
                     )
                 }
                 onNotificationsClick?.let {
-                    C2CIconButton(
-                        icon = Icons.Default.NotificationsNone,
-                        onClick = it,
-                        tint = Color.White
-                    )
+                    BadgedBox(
+                        badge = {
+                            if (notificationCount > 0) {
+                                Badge(containerColor = Color.Red, contentColor = Color.White) {
+                                    Text(text = if (notificationCount > 99) "99+" else notificationCount.toString())
+                                }
+                            }
+                        }
+                    ) {
+                        C2CIconButton(
+                            icon = Icons.Default.NotificationsNone,
+                            onClick = it,
+                            tint = Color.White
+                        )
+                    }
                 }
                 onProfileClick?.let {
                     IconButton(onClick = it) {
@@ -274,6 +287,77 @@ fun C2CRankBadge(rank: com.c2c.model.CreatorRank, modifier: Modifier = Modifier)
             color = textColor,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShareBottomSheet(
+    onDismiss: () -> Unit,
+    onShareToUser: (String) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState()
+    var customUserHandle by remember { mutableStateOf("") }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color(0xFF1A1A1A),
+        contentColor = Color.White
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                text = "Share Content",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Enter recipient handle or user ID",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = customUserHandle,
+                onValueChange = { customUserHandle = it },
+                placeholder = { Text("e.g. srikarkrishna", color = Color.Gray) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = Color(0xFF00C853),
+                    focusedBorderColor = Color(0xFF00C853)
+                )
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = {
+                    if (customUserHandle.isNotBlank()) {
+                        onShareToUser(customUserHandle.trim())
+                        onDismiss()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00C853)),
+                enabled = customUserHandle.isNotBlank()
+            ) {
+                Text("Send Message 🚀", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 

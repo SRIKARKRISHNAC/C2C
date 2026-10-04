@@ -66,7 +66,7 @@ var isSystemInDarkTheme by mutableStateOf(false)
 
 @Composable
 fun C2CTheme(
-    darkTheme: Boolean = isSystemInDarkTheme,
+    darkTheme: Boolean = true, // Default to dark for this app
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

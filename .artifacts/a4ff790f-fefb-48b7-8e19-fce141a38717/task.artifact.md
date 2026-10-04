@@ -1,0 +1,8 @@
+- [ ] Create `AuthViewModel` and `PostViewModel`
+- [ ] Update `CreatePostScreen` to use `PostViewModel` and save posts to Supabase
+- [ ] Fix edge-to-edge and inset handling in `MainActivity.kt` and `Navigation.kt`
+- [ ] Fix inset handling in `HomeScreen.kt`
+- [ ] Fix inset handling in `ProfileScreen.kt`
+- [ ] Fix inset handling and IME (keyboard) in `ChatScreens.kt`
+- [ ] Connect Home feed and Post actions to ViewModels
+- [ ] Verify build and functionality

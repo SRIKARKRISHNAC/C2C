@@ -2,20 +2,27 @@ package com.c2c.model
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
 @Serializable
 data class Post(
     val id: String,
+    @SerialName("author_id")
     val authorId: String,
+    @SerialName("content_type")
     val contentType: ContentType,
+    @SerialName("media_urls")
     val mediaUrls: List<String>,
     val caption: String,
     val category: ContentCategory,
     val tags: List<String>,
     val metrics: PostMetrics = PostMetrics(),
+    @SerialName("reputation_impact")
     val reputationImpact: ReputationImpact = ReputationImpact(),
     val status: PostStatus = PostStatus.Published,
+    @SerialName("created_at")
     val createdAt: Long = System.currentTimeMillis(),
+    @SerialName("updated_at")
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
@@ -50,12 +57,19 @@ enum class ContentCategory {
 @Serializable
 data class PostMetrics(
     val views: Long = 0,
+    @SerialName("likes_count")
     val likes: Int = 0,
+    @SerialName("saves_count")
     val saves: Int = 0,
+    @SerialName("shares_count")
     val shares: Int = 0,
+    @SerialName("comments_count")
     val comments: Int = 0,
+    @SerialName("watch_time")
     val watchTime: Long = 0, // in milliseconds
+    @SerialName("completion_rate")
     val completionRate: Float = 0f,
+    @SerialName("engagement_rate")
     val engagementRate: Float = 0f,
 )
 

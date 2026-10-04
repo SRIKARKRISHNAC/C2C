@@ -36,62 +36,158 @@ import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.c2c.model.*
 import com.c2c.ui.component.*
+import com.c2c.ui.component.ShareBottomSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+import com.c2c.ui.viewmodel.PostViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    viewModel: PostViewModel,
+    modifier: Modifier = Modifier,
     onSearchClick: () -> Unit,
     onProfileClick: (String) -> Unit,
     onNotificationsClick: () -> Unit,
     onGemsClick: () -> Unit,
     onPostClick: (Post) -> Unit
 ) {
-    val posts = remember { generateMockPosts() }
+    val forYouPosts by viewModel.homeFeed.collectAsState()
+    val followingPosts by viewModel.followingFeed.collectAsState()
+    val trendingPosts by viewModel.trendingFeed.collectAsState()
+    val selectedTab by viewModel.selectedTab.collectAsState()
+
+    val displayPosts = when (selectedTab) {
+        1 -> followingPosts
+        2 -> trendingPosts
+        else -> forYouPosts
+    }
+
     val pulses = remember { generateMockPulses() }
     var selectedPulse by remember { mutableStateOf<Pulse?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showShareSheet by remember { mutableStateOf(false) }
     
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
-        C2CTopAppBar(
-            onProfileClick = { onProfileClick("me") }, // Use a mock "me" ID or actual user ID if available
-            onNotificationsClick = onNotificationsClick,
-            onGemsClick = onGemsClick
-        )
-        
-        // Daily Pulses
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            contentPadding = PaddingValues(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+    Scaffold(
+        modifier = modifier,
+        containerColor = Color.Black,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            C2CTopAppBar(
+                onProfileClick = { onProfileClick("me") },
+                onNotificationsClick = onNotificationsClick,
+                onGemsClick = onGemsClick
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .background(Color.Black)
         ) {
-            items(pulses) { pulse ->
-                PulseItem(pulse = pulse, onClick = { selectedPulse = pulse })
+            // Daily Pulses
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(pulses) { pulse ->
+                    PulseItem(pulse = pulse, onClick = { selectedPulse = pulse })
+                }
+            }
+
+            // Feed Pipeline Tab Selector (For You ML, Following, Trending Velocity)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 6.dp)
+                    .background(Color(0xFF1A1A1A), RoundedCornerShape(16.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                val tabs = listOf("For You ✨", "Following 👥", "Trending 🔥")
+                tabs.forEachIndexed { index, label ->
+                    val isSelected = selectedTab == index
+                    Surface(
+                        onClick = { viewModel.setFeedTab(index) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) Color(0xFF9575CD) else Color.Transparent,
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = label,
+                                color = if (isSelected) Color.White else Color.Gray,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+            
+            C2CSearchBar(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                onSearchClick = onSearchClick
+            )
+            
+            if (displayPosts.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = Color(0xFF9575CD))
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Curating personalized feed...", color = Color.Gray, fontSize = 14.sp)
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 12.dp, bottom = 100.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    items(displayPosts) { post ->
+                        // Record dwell time signal when item becomes visible
+                        LaunchedEffect(post.id) {
+                            viewModel.recordDwellTime(post, 2500L)
+                        }
+                        PostCard(
+                            post = post, 
+                            onClick = { onPostClick(post) },
+                            onUserClick = { onProfileClick(post.authorId) },
+                            onLikeClick = { liked ->
+                                if (liked) viewModel.likePost(post) else viewModel.unlikePost(post.id)
+                            },
+                            onShareClick = {
+                                showShareSheet = true
+                            },
+                            onSaveClick = { saved ->
+                                if (saved) viewModel.savePost(post)
+                                scope.launch { 
+                                    snackbarHostState.showSnackbar(if (saved) "Post saved!" else "Post removed from saves") 
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
-        
-        C2CSearchBar(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            onSearchClick = onSearchClick
-        )
-        
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            items(posts) { post ->
-                PostCard(
-                    post = post, 
-                    onClick = { onPostClick(post) },
-                    onUserClick = { onProfileClick(post.authorId) }
-                )
+    }
+
+    if (showShareSheet) {
+        ShareBottomSheet(
+            onDismiss = { showShareSheet = false },
+            onShareToUser = { target ->
+                scope.launch {
+                    snackbarHostState.showSnackbar("Shared to $target")
+                }
             }
-        }
+        )
     }
     
     // Pulse Overlay
@@ -131,6 +227,18 @@ fun PulseItem(pulse: Pulse, onClick: () -> Unit) {
                 name = pulse.username,
                 modifier = Modifier.fillMaxSize()
             )
+            if (pulse.id == "my_pulse") {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF00C853))
+                        .align(Alignment.BottomEnd),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Add", tint = Color.White, modifier = Modifier.size(14.dp))
+                }
+            }
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -150,7 +258,10 @@ fun PostCard(
     post: Post,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-    onUserClick: () -> Unit
+    onUserClick: () -> Unit,
+    onLikeClick: (Boolean) -> Unit = {},
+    onShareClick: () -> Unit = {},
+    onSaveClick: (Boolean) -> Unit = {}
 ) {
     var isLiked by remember { mutableStateOf(false) }
     var isSaved by remember { mutableStateOf(false) }
@@ -168,12 +279,13 @@ fun PostCard(
             .padding(horizontal = 24.dp)
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable { onClick() },
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A))
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                // User Header
+                // User Header & Sponsored Badge
+                val isSponsored = post.tags.any { it.contains("sponsored", ignoreCase = true) || it.contains("ad", ignoreCase = true) }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable { onUserClick() }
@@ -184,12 +296,22 @@ fun PostCard(
                         modifier = Modifier.size(40.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "ft.${post.authorId}",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Column {
+                        Text(
+                            text = if (isSponsored) post.authorId else "ft.${post.authorId}",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (isSponsored) {
+                            Text(
+                                text = "Sponsored • Promoted",
+                                color = Color(0xFFCE93D8),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -214,7 +336,10 @@ fun PostCard(
                             detectTapGestures(
                                 onTap = { onClick() },
                                 onDoubleTap = {
-                                    isLiked = true
+                                    if (!isLiked) {
+                                        isLiked = true
+                                        onLikeClick(true)
+                                    }
                                     coroutineScope.launch {
                                         showHeartAnimation = true
                                         delay(800)
@@ -250,7 +375,7 @@ fun PostCard(
                     text = "${(post.metrics.likes + if(isLiked) 1 else 0).kFormat()} Likes  ${post.metrics.comments.kFormat()} Comments",
                     color = Color.Gray,
                     fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                    modifier = Modifier.padding(horizontal = 4.dp).clickable { onClick() }
                 )
             }
         }
@@ -266,7 +391,10 @@ fun PostCard(
             C2CIconButton(
                 icon = if (isLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
                 tint = if (isLiked) Color.Red else Color.White,
-                onClick = { isLiked = !isLiked },
+                onClick = { 
+                    isLiked = !isLiked 
+                    onLikeClick(isLiked)
+                },
                 modifier = Modifier.size(24.dp)
             )
             
@@ -278,6 +406,7 @@ fun PostCard(
                     .height(36.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color(0xFF2A2A2A))
+                    .clickable { onClick() }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -288,7 +417,7 @@ fun PostCard(
             
             C2CIconButton(
                 icon = Icons.Outlined.Share,
-                onClick = { /* TODO */ },
+                onClick = onShareClick,
                 modifier = Modifier.size(24.dp)
             )
             
@@ -297,7 +426,10 @@ fun PostCard(
             C2CIconButton(
                 icon = if (isSaved) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
                 tint = Color.White,
-                onClick = { isSaved = !isSaved },
+                onClick = { 
+                    isSaved = !isSaved 
+                    onSaveClick(isSaved)
+                },
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -434,38 +566,9 @@ data class Pulse(
     val status: String
 )
 
-private fun generateMockPulses() = listOf(
-    Pulse("1", "Riya", null, "https://picsum.photos/seed/pulse1/1080/1920", "Living my best life in the mountains! 🏔️"),
-    Pulse("2", "Rahul", null, "https://picsum.photos/seed/pulse2/1080/1920", "New gym progress check. Feeling strong! 💪"),
-    Pulse("3", "Sarah", null, "https://picsum.photos/seed/pulse3/1080/1920", "Just finished my first KMP app! 💻"),
-    Pulse("4", "Alex", null, "https://picsum.photos/seed/pulse4/1080/1920", "Check out this sunset view... 🌅"),
-    Pulse("5", "Dani", null, "https://picsum.photos/seed/pulse5/1080/1920", "Cooking something special tonight! 🍳")
+private fun generateMockPulses(): List<Pulse> = listOf(
+    Pulse("my_pulse", "Your Pulse", null, "", "Share a daily update with your audience! ✨")
 )
-
-private fun generateMockPosts(): List<Post> {
-    return listOf(
-        Post(
-            id = "post_1",
-            authorId = "Riyaaturplace",
-            contentType = ContentType.Image,
-            mediaUrls = listOf("https://picsum.photos/seed/kashmir/800/800"),
-            caption = "What a beautiful place to be at.\nThis is kashmir a wonder full place to makeup at.",
-            category = ContentCategory.Travel,
-            tags = listOf("kashmir", "beauty"),
-            metrics = PostMetrics(views = 25000, likes = 6400, saves = 1200, shares = 800, comments = 400)
-        ),
-        Post(
-            id = "post_2",
-            authorId = "Rahul.pvt_2006",
-            contentType = ContentType.Image,
-            mediaUrls = listOf("https://picsum.photos/seed/monkey/800/800"),
-            caption = "So tru that I had to actually try it....\n😂😂😂",
-            category = ContentCategory.Entertainment,
-            tags = listOf("funny", "relatable"),
-            metrics = PostMetrics(views = 15000, likes = 3200, saves = 600, shares = 300, comments = 150)
-        )
-    )
-}
 
 private fun Long.kFormat(): String = when {
     this >= 1_000_000 -> "%.1fM".format(this / 1_000_000.0)

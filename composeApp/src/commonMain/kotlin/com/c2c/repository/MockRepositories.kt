@@ -16,68 +16,11 @@ class MockUserRepository : UserRepository {
     override val currentUser: StateFlow<User?> = _currentUser
     
     init {
-        // Add demo users
-        val demoUser = User(
-            id = "demo_user_1",
-            username = "alexcreator",
-            displayName = "Alex Chen",
-            email = "alex@c2c.app",
-            phoneNumber = "+1234567890",
-            dateOfBirth = LocalDate(1995, 6, 15),
-            country = "US",
-            bio = "Tech educator & builder 🚀 Sharing coding tips and project breakdowns",
-            avatarUrl = "https://api.dicebear.com/7.x/avataaars/svg?seed=alex",
-            coverUrl = "https://picsum.photos/seed/tech/1200/400",
-            reputationScore = ReputationScore(
-                currentScore = 45_000,
-                rank = CreatorRank.Gold,
-                totalPositiveRP = 48_000,
-                totalNegativeRP = 3_000
-            ),
-            followerCount = 12_500,
-            followingCount = 342,
-            postCount = 87,
-            totalViews = 2_400_000,
-            totalSaves = 15_600,
-            isVerified = true,
-            isIdentityVerified = true
-        )
-        users[demoUser.id] = demoUser
-        users[demoUser.username] = demoUser
-        users[demoUser.email] = demoUser
-        
-        val demoUser2 = User(
-            id = "demo_user_2",
-            username = "sarahcodes",
-            displayName = "Sarah Kim",
-            email = "sarah@c2c.app",
-            phoneNumber = "+1234567891",
-            dateOfBirth = LocalDate(1998, 3, 22),
-            country = "CA",
-            bio = "Mobile dev • Kotlin enthusiast • Building C2C 🌱",
-            avatarUrl = "https://api.dicebear.com/7.x/avataaars/svg?seed=sarah",
-            reputationScore = ReputationScore(
-                currentScore = 8_500,
-                rank = CreatorRank.Silver,
-                totalPositiveRP = 9_200,
-                totalNegativeRP = 700
-            ),
-            followerCount = 3_200,
-            followingCount = 156,
-            postCount = 43,
-            totalViews = 480_000,
-            totalSaves = 4_200,
-            isVerified = false,
-            isIdentityVerified = true
-        )
-        users[demoUser2.id] = demoUser2
-        users[demoUser2.username] = demoUser2
-        users[demoUser2.email] = demoUser2
-        
-        _currentUser.value = demoUser
+        // Starts with no pre-logged-in users. Real users must Sign Up or Log In!
+        _currentUser.value = null
     }
     
-    override suspend fun register(user: User): Result<User> = withContext(Dispatchers.IO) {
+    override suspend fun register(user: User, password: String): Result<User> = withContext(Dispatchers.IO) {
         if (users.containsKey(user.username) || users.containsKey(user.email)) {
             Result.failure(IllegalArgumentException("Username or email already exists"))
         } else {
@@ -161,50 +104,33 @@ class MockPostRepository : PostRepository {
     private val posts = ConcurrentHashMap<String, Post>()
     private val _homeFeed = MutableStateFlow<List<Post>>(emptyList())
     private val _userPosts = MutableStateFlow<List<Post>>(emptyList())
+    private val _reelsFeed = MutableStateFlow<List<Post>>(emptyList())
+    private val _followingFeed = MutableStateFlow<List<Post>>(emptyList())
+    private val _trendingFeed = MutableStateFlow<List<Post>>(emptyList())
+
     override val homeFeed: StateFlow<List<Post>> = _homeFeed
     override val userPosts: StateFlow<List<Post>> = _userPosts
+    override val reelsFeed: StateFlow<List<Post>> = _reelsFeed
+    override val followingFeed: StateFlow<List<Post>> = _followingFeed
+    override val trendingFeed: StateFlow<List<Post>> = _trendingFeed
+
+    override fun recordInteraction(category: ContentCategory) {
+        com.c2c.util.FeedRecommendationEngine.recordCategoryInteraction(category)
+        refreshFeed()
+    }
+
+    override fun recordDwellTime(post: Post, watchTimeMs: Long, durationMs: Long) {
+        com.c2c.util.MLAnalyticsTracker.onPostDwellTime(post, watchTimeMs, durationMs)
+        refreshFeed()
+    }
     
     init {
         generateMockPosts()
     }
     
     private fun generateMockPosts() {
-        val mockPosts = listOf(
-            Post(
-                id = "post_1",
-                authorId = "demo_user_1",
-                contentType = ContentType.ShortVideo,
-                mediaUrls = listOf("https://picsum.photos/seed/video1/720/1280"),
-                caption = "Just shipped a new feature using Kotlin Multiplatform! 🚀",
-                category = ContentCategory.Technology,
-                tags = listOf("kotlin", "kmp", "android", "ios", "mobiledev"),
-                metrics = PostMetrics(views = 125_000, likes = 8_400, saves = 3_200, shares = 1_100, comments = 340, completionRate = 0.78f)
-            ),
-            Post(
-                id = "post_2",
-                authorId = "demo_user_2",
-                contentType = ContentType.Image,
-                mediaUrls = listOf("https://picsum.photos/seed/code2/720/1280"),
-                caption = "Late night debugging session 🌙",
-                category = ContentCategory.Education,
-                tags = listOf("coding", "debugging", "programming", "kotlin"),
-                metrics = PostMetrics(views = 45_000, likes = 3_200, saves = 1_800, shares = 450, comments = 180, completionRate = 0.92f)
-            ),
-            Post(
-                id = "post_3",
-                authorId = "demo_user_1",
-                contentType = ContentType.ShortVideo,
-                mediaUrls = listOf("https://picsum.photos/seed/video3/720/1280"),
-                caption = "Compose Multiplatform 1.6 is here! 🎉",
-                category = ContentCategory.Technology,
-                tags = listOf("compose", "multiplatform", "kotlin", "material3"),
-                metrics = PostMetrics(views = 89_000, likes = 6_100, saves = 2_500, shares = 890, comments = 210, completionRate = 0.82f)
-            )
-        )
-        
-        mockPosts.forEach { posts[it.id] = it }
-        _homeFeed.value = mockPosts
-        _userPosts.value = mockPosts.filter { it.authorId == "demo_user_1" }
+        _homeFeed.value = emptyList()
+        _userPosts.value = emptyList()
     }
     
     override suspend fun createPost(post: Post): Result<Post> = withContext(Dispatchers.IO) {

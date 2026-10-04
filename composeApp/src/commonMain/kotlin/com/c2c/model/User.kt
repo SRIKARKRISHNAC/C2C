@@ -2,39 +2,61 @@ package com.c2c.model
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
 @Serializable
 data class User(
     val id: String,
     val username: String,
+    @SerialName("display_name")
     val displayName: String,
     val email: String,
+    @SerialName("phone_number")
     val phoneNumber: String,
+    @SerialName("date_of_birth")
     val dateOfBirth: LocalDate,
     val country: String,
     val bio: String = "",
+    @SerialName("avatar_url")
     val avatarUrl: String? = null,
+    @SerialName("cover_url")
     val coverUrl: String? = null,
+    @SerialName("reputation_score")
     val reputationScore: ReputationScore = ReputationScore(),
+    @SerialName("follower_count")
     val followerCount: Int = 0,
+    @SerialName("following_count")
     val followingCount: Int = 0,
+    @SerialName("post_count")
     val postCount: Int = 0,
+    @SerialName("total_views")
     val totalViews: Long = 0,
+    @SerialName("total_saves")
     val totalSaves: Int = 0,
+    @SerialName("is_verified")
     val isVerified: Boolean = false,
+    @SerialName("is_identity_verified")
     val isIdentityVerified: Boolean = false,
+    @SerialName("created_at")
     val createdAt: Long = System.currentTimeMillis(),
+    @SerialName("updated_at")
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
 @Serializable
 data class ReputationScore(
+    @SerialName("reputation_score")
     val currentScore: Long = 0,
     val rank: CreatorRank = CreatorRank.Bronze,
+    @SerialName("total_positive_rp")
     val totalPositiveRP: Long = 0,
+    @SerialName("total_negative_rp")
     val totalNegativeRP: Long = 0,
+    @SerialName("rank_progress")
     val rankProgress: Float = 0f,
+    @SerialName("violation_history")
     val violationHistory: List<Violation> = emptyList(),
+    @SerialName("rp_history")
     val rpHistory: List<RPEvent> = emptyList(),
 ) {
     val nextRank: CreatorRank?

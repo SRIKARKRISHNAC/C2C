@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface UserRepository {
     val currentUser: StateFlow<User?>
-    suspend fun register(user: User): Result<User>
+    suspend fun register(user: User, password: String): Result<User>
     suspend fun login(email: String, password: String): Result<User>
     suspend fun logout()
     suspend fun updateProfile(user: User): Result<User>
@@ -21,6 +21,9 @@ interface UserRepository {
 interface PostRepository {
     val homeFeed: StateFlow<List<Post>>
     val userPosts: StateFlow<List<Post>>
+    val reelsFeed: StateFlow<List<Post>>
+    val followingFeed: StateFlow<List<Post>>
+    val trendingFeed: StateFlow<List<Post>>
     suspend fun createPost(post: Post): Result<Post>
     suspend fun likePost(postId: String): Result<Unit>
     suspend fun unlikePost(postId: String): Result<Unit>
@@ -32,6 +35,8 @@ interface PostRepository {
     fun getPostsByUser(userId: String): Result<List<Post>>
     fun searchPosts(query: String): Result<List<Post>>
     fun refreshFeed()
+    fun recordInteraction(category: com.c2c.model.ContentCategory)
+    fun recordDwellTime(post: Post, watchTimeMs: Long, durationMs: Long)
 }
 
 interface ReputationRepository {
@@ -58,4 +63,9 @@ interface EconomyRepository {
     suspend fun giftGems(creatorId: String, amount: Int): Result<com.c2c.model.GemTransaction>
     suspend fun requestPayout(amount: Double): Result<com.c2c.model.PayoutRecord>
     fun getTransactionHistory(): Result<List<com.c2c.model.GemTransaction>>
+}
+
+interface ChatRepository {
+    suspend fun sendMessage(receiverId: String, content: String): Result<Unit>
+    fun getMessagesForUser(userId: String): StateFlow<List<com.c2c.ui.screen.ChatMessage>>
 }
