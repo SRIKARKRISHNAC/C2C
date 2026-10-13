@@ -43,7 +43,9 @@ fun AppNavHost(
     val chatRepository = remember { SupabaseChatRepository() }
     val authViewModel = remember { AuthViewModel(userRepository) }
     val postViewModel = remember { PostViewModel(postRepository) }
-    val chatViewModel = remember { ChatViewModel(chatRepository) }
+    val chatViewModel: ChatViewModel = androidx.lifecycle.viewmodel.compose.viewModel {
+        ChatViewModel(chatRepository, userRepository)
+    }
     
     val navController = rememberNavController()
     var currentUserVar by remember { mutableStateOf(currentUser) }
@@ -52,6 +54,8 @@ fun AppNavHost(
 
     // Sync currentUserVar with authViewModel and handle auto-navigation for persisted sessions
     val authUser by authViewModel.currentUser.collectAsState()
+    LaunchedEffect(authUser?.id) { chatViewModel.bindUser(authUser?.id) }
+    DisposableEffect(chatViewModel) { onDispose { chatViewModel.clearSession() } }
     LaunchedEffect(authUser, currentRoute) {
         currentUserVar = authUser
         if (authUser != null && currentRoute == "auth") {
@@ -169,6 +173,7 @@ fun AppNavHost(
             
             composable("settings") {
                 SettingsScreen(onBackClick = { navController.popBackStack() }, onLogout = {
+                    chatViewModel.clearSession()
                     authViewModel.logout()
                     navController.navigate("auth") { popUpTo(0) { inclusive = true } }
                 })
@@ -206,6 +211,12 @@ fun AppNavHost(
             
             composable("chat") {
                 ChatListScreen(
+                    viewModel = chatViewModel,
+                    onSignInClick = {
+                        chatViewModel.clearSession()
+                        authViewModel.logout()
+                        navController.navigate("auth") { popUpTo(0) { inclusive = true } }
+                    },
                     modifier = Modifier.padding(padding),
                     onChatClick = { userId -> navController.navigate("chat_detail/$userId") },
                     onProfileClick = { userId -> 
@@ -225,9 +236,13 @@ fun AppNavHost(
                 ChatDetailScreen(
                     userId = userId,
                     viewModel = chatViewModel,
+                    onSignInClick = {
+                        chatViewModel.clearSession()
+                        authViewModel.logout()
+                        navController.navigate("auth") { popUpTo(0) { inclusive = true } }
+                    },
                     onBackClick = { navController.popBackStack() },
-                    onProfileClick = { id -> navController.navigate("profile/$id") },
-                    playAudio = { audioName -> audioPlayer.playAsset("audio/$audioName") }
+                    playAudio = { audioName -> audioPlayer.playAsset("audio/$audioName") },
                 )
             }
 

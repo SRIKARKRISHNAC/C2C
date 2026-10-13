@@ -1,206 +1,180 @@
 package com.c2c.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.c2c.model.ChatMessage
+import com.c2c.model.ConversationSummary
 import com.c2c.ui.component.C2CAvatar
-import com.c2c.ui.component.C2CSearchBar
 import com.c2c.ui.component.C2CTopAppBar
 import com.c2c.ui.viewmodel.ChatViewModel
-import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val ChatPurple = Color(0xFF9575CD)
+private val ChatSurface = Color(0xFF1A1A1A)
+private val ChatSounds = mapOf(
+    "Fah" to "faaah.mp3",
+    "Huh" to "HUH.mp3",
+    "Sorry" to "sorry.mp3",
+    "Meme" to "meme_1.mp3",
+    "Haha" to "laughing.mp3",
+    "GM" to "good-morning.mp3",
+    "GN" to "good-night.mp3"
+)
+
+@Composable
+private fun ChatLifecycle(viewModel: ChatViewModel, accountId: String?, peerId: String? = null) {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner, viewModel, accountId, peerId) {
+        fun resume() {
+            if (peerId != null) viewModel.setConversationVisible(peerId, true)
+            viewModel.refresh()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> resume()
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP ->
+                    if (peerId != null) viewModel.setConversationVisible(peerId, false)
+                else -> Unit
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) resume()
+        onDispose {
+            owner.lifecycle.removeObserver(observer)
+            if (peerId != null) viewModel.setConversationVisible(peerId, false)
+        }
+    }
+}
 
 @Composable
 fun ChatListScreen(
+    viewModel: ChatViewModel,
+    onSignInClick: () -> Unit,
     modifier: Modifier = Modifier,
     onChatClick: (String) -> Unit,
     onProfileClick: (String) -> Unit,
     onNotificationsClick: () -> Unit,
     onGemsClick: () -> Unit
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var showNewChatDialog by remember { mutableStateOf(false) }
-    var targetUsername by remember { mutableStateOf("") }
-    val activeConversations = remember { mutableStateListOf<String>() }
-    
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
-            C2CTopAppBar(
-                onProfileClick = { onProfileClick("me") },
-                onNotificationsClick = onNotificationsClick,
-                onGemsClick = onGemsClick
-            )
-            
-            C2CSearchBar(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                hint = "Search users or messages...",
-                onSearchClick = { /* TODO */ }
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            if (activeConversations.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(64.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = "No active conversations yet", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "Tap + to message a real user!", color = Color.Gray, fontSize = 14.sp)
-                    }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(activeConversations) { userId ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF1A1A1A))
-                                .clickable { onChatClick(userId) }
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            C2CAvatar(imageUrl = null, name = userId, modifier = Modifier.size(48.dp))
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = userId, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(text = "Tap to open chat", color = Color.Gray, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        // New Chat FAB
-        FloatingActionButton(
-            onClick = { showNewChatDialog = true },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 32.dp, end = 24.dp),
-            containerColor = Color(0xFF9575CD),
-            contentColor = Color.White,
-            shape = CircleShape
-        ) {
-            Icon(Icons.Default.AddComment, contentDescription = "New Chat")
-        }
+    val state by viewModel.state.collectAsState()
+    var searchQuery by rememberSaveable(state.userId) { mutableStateOf("") }
+    ChatLifecycle(viewModel, state.userId)
+    val query = searchQuery.trim()
+    val people = state.conversations.filter {
+        it.participant.name.contains(query, ignoreCase = true) ||
+            it.participant.username.contains(query, ignoreCase = true)
     }
-    
-    if (showNewChatDialog) {
-        AlertDialog(
-            onDismissRequest = { showNewChatDialog = false },
-            containerColor = Color(0xFF1A1A1A),
-            title = { Text("Start Chat with Real User", color = Color.White) },
-            text = {
-                Column {
-                    Text("Enter Username or User ID", color = Color.Gray, fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = targetUsername,
-                        onValueChange = { targetUsername = it },
-                        placeholder = { Text("e.g. srikarkrishna", color = Color.Gray) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            cursorColor = Color(0xFF00C853),
-                            focusedBorderColor = Color(0xFF00C853)
-                        )
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (targetUsername.isNotBlank()) {
-                            val target = targetUsername.trim()
-                            if (!activeConversations.contains(target)) {
-                                activeConversations.add(target)
-                            }
-                            showNewChatDialog = false
-                            onChatClick(target)
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00C853))
+
+    Column(modifier.fillMaxSize().background(Color.Black)) {
+        C2CTopAppBar(onProfileClick = { onProfileClick("me") },
+            onNotificationsClick = onNotificationsClick, onGemsClick = onGemsClick)
+        Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = searchQuery, onValueChange = { searchQuery = it },
+                placeholder = { Text("Search people…") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    { IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, "Clear search") } }
+                } else null,
+                modifier = Modifier.weight(1f),
+                singleLine = true, shape = RoundedCornerShape(16.dp),
+                colors = chatTextFieldColors()
+            )
+            IconButton(onClick = viewModel::refresh, enabled = !state.isLoadingPeople) {
+                Icon(Icons.Default.Refresh, "Refresh people and messages", tint = ChatPurple)
+            }
+        }
+        if (state.signInRequired) {
+            ChatStatus("Sign in to chat with real users.", "Sign in", onSignInClick, Modifier.weight(1f))
+        } else {
+            state.peopleError?.let { ChatError(it, viewModel::refresh) }
+            state.messageError?.let { ChatError(it, viewModel::refresh) }
+            if (state.isLoadingPeople || state.isLoadingMessages) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ChatPurple)
+            }
+            when {
+                state.userId == null || (state.isLoadingPeople && state.conversations.isEmpty()) ->
+                    ChatStatus("Loading people…", modifier = Modifier.weight(1f))
+                state.peopleError != null && state.conversations.isEmpty() -> Spacer(Modifier.weight(1f))
+                state.conversations.isEmpty() ->
+                    ChatStatus("No other users yet", modifier = Modifier.weight(1f))
+                people.isEmpty() -> ChatStatus("No matching people", modifier = Modifier.weight(1f))
+                else -> LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Start Chat", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showNewChatDialog = false }) {
-                    Text("Cancel", color = Color.Gray)
+                    items(people, key = { it.participant.id }) { conversation ->
+                        ConversationRow(conversation, state.userId.orEmpty()) { onChatClick(conversation.participant.id) }
+                    }
                 }
             }
-        )
+        }
     }
 }
 
 @Composable
-fun ChatUserItem(userId: String, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() }
+private fun ConversationRow(conversation: ConversationSummary, currentUserId: String, onClick: () -> Unit) {
+    val person = conversation.participant
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(ChatSurface).clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box {
-            C2CAvatar(
-                imageUrl = null,
-                name = userId,
-                modifier = Modifier.size(80.dp)
-            )
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .align(Alignment.TopEnd)
-                    .clip(CircleShape)
-                    .background(Color(0xFF9575CD)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "+4", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        C2CAvatar(imageUrl = person.avatarUrl, name = person.name, modifier = Modifier.size(48.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(person.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            Text("@${person.username}", color = Color.LightGray, fontSize = 12.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val last = conversation.latestMessage
+            val preview = if (last == null) "Start a conversation"
+                else (if (last.senderId == currentUserId) "You: " else "") + last.text
+            Text(preview, color = if (conversation.unreadCount > 0) Color.White else Color.Gray,
+                fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (conversation.unreadCount > 0) FontWeight.SemiBold else FontWeight.Normal)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            conversation.latestMessage?.let { Text(chatTimestamp(it.timestamp), fontSize = 11.sp, color = Color.Gray) }
+            if (conversation.unreadCount > 0) {
+                Badge(containerColor = ChatPurple, modifier = Modifier.semantics {
+                    contentDescription = "${conversation.unreadCount} unread messages"
+                }) { Text(conversation.unreadCount.toString(), color = Color.White) }
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = userId, 
-            color = Color.White, 
-            fontSize = 14.sp
-        )
     }
 }
 
@@ -208,105 +182,64 @@ fun ChatUserItem(userId: String, onClick: () -> Unit) {
 @Composable
 fun ChatDetailScreen(
     userId: String,
-    viewModel: ChatViewModel? = null,
+    viewModel: ChatViewModel,
+    onSignInClick: () -> Unit,
     onBackClick: () -> Unit,
-    onProfileClick: (String) -> Unit,
     playAudio: (String) -> Unit
 ) {
-    var messageText by remember { mutableStateOf("") }
-    val liveMessagesState = viewModel?.getMessagesForUser(userId)?.collectAsState()
-    val messages = remember(liveMessagesState?.value) { liveMessagesState?.value ?: listOf() }
-
-    val listState = rememberLazyListState()
-    val isGroup = userId.contains("Group")
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-
-    // Auto-scroll to bottom whenever a new message is received or sent
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
-        }
+    val state by viewModel.state.collectAsState()
+    ChatLifecycle(viewModel, state.userId, userId)
+    val participant = state.conversations.firstOrNull { it.participant.id == userId }?.participant
+    val messages = state.messages.filter {
+        (it.senderId == state.userId && it.receiverId == userId) ||
+            (it.receiverId == state.userId && it.senderId == userId)
     }
-    
-    val audioMap = mapOf(
-        "Fah" to "faaah.mp3",
-        "Huh" to "HUH.mp3",
-        "Sorry" to "sorry.mp3",
-        "Meme" to "meme_1.mp3",
-        "Haha" to "laughing.mp3",
-        "GM" to "good-morning.mp3",
-        "GN" to "good-night.mp3"
-    )
-
+    val listState = rememberLazyListState()
+    LaunchedEffect(messages.lastOrNull()?.id) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
     Scaffold(
         containerColor = Color.Black,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { onProfileClick(userId) }
-                    ) {
-                        if (isGroup) {
-                            Box(modifier = Modifier.size(36.dp)) {
-                                C2CAvatar(imageUrl = null, name = "A", modifier = Modifier.size(24.dp).align(Alignment.TopStart))
-                                C2CAvatar(imageUrl = null, name = "B", modifier = Modifier.size(24.dp).align(Alignment.BottomEnd).border(1.dp, Color.Black, CircleShape))
-                            }
-                        } else {
-                            Box {
-                                C2CAvatar(imageUrl = null, name = userId, modifier = Modifier.size(36.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF00C853))
-                                        .align(Alignment.BottomEnd)
-                                        .border(1.dp, Color.Black, CircleShape)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        C2CAvatar(participant?.avatarUrl, participant?.name ?: "", Modifier.size(40.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(text = if (isGroup) userId else "ft.$userId", color = Color.White, fontSize = 16.sp)
-                            if (isGroup) {
-                                Text(text = "Group conversation", color = Color.Gray, fontSize = 10.sp)
-                            }
+                            Text(participant?.name ?: "Conversation", color = Color.White, fontSize = 17.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            participant?.let { Text("@${it.username}", color = Color.Gray, fontSize = 12.sp) }
                         }
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO */ }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.White)
+                    IconButton(onClick = viewModel::refresh) {
+                        Icon(Icons.Default.Refresh, "Refresh conversation", tint = ChatPurple)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black)
             )
         },
         bottomBar = {
-            Column(modifier = Modifier
-                .background(Color.Black)
-                .navigationBarsPadding()
-                .imePadding()) {
+            if (!state.signInRequired) Column(Modifier.navigationBarsPadding().imePadding()) {
                 LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.Black)
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(audioMap.keys.toList()) { label ->
+                    items(ChatSounds.keys.toList(), key = { it }) { label ->
                         SuggestionChip(
-                            onClick = { playAudio(audioMap[label]!!) },
+                            onClick = { playAudio(ChatSounds.getValue(label)) },
                             label = { Text(label, fontSize = 12.sp) },
+                            modifier = Modifier.semantics { contentDescription = "Play $label sound" },
                             colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = Color(0xFF9575CD).copy(alpha = 0.2f),
+                                containerColor = ChatPurple.copy(alpha = 0.2f),
                                 labelColor = Color(0xFFCE93D8)
                             ),
                             border = null,
@@ -314,140 +247,125 @@ fun ChatDetailScreen(
                         )
                     }
                 }
-                
+                state.sendError?.let { Text(it, color = Color(0xFFFFB4AB), fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)) }
                 ChatInputBar(
-                    text = messageText,
-                    onTextChange = { messageText = it },
+                    text = state.drafts[userId].orEmpty(),
+                    onTextChange = { viewModel.updateDraft(userId, it) },
                     onSend = {
-                        if (messageText.isNotBlank()) {
-                            val textToSend = messageText
-                            viewModel?.sendMessage(userId, textToSend)
-                            val lowerText = textToSend.lowercase()
-                            audioMap.forEach { (label, audioFile) ->
-                                if (lowerText.contains(label.lowercase())) {
-                                    playAudio(audioFile)
-                                }
-                            }
-                            messageText = ""
+                        val text = state.drafts[userId].orEmpty()
+                        viewModel.sendMessage(userId)
+                        // Restore the original local sound effects; audio is not sent as a message.
+                        ChatSounds.forEach { (label, file) ->
+                            if (text.contains(label, ignoreCase = true)) playAudio(file)
                         }
                     },
-                    onCameraClick = {
-                        scope.launch { snackbarHostState.showSnackbar("Camera opened for $userId") }
-                    },
-                    onGifClick = {
-                        scope.launch { snackbarHostState.showSnackbar("GIF selector opened") }
-                    },
-                    onAddClick = {
-                        scope.launch { snackbarHostState.showSnackbar("Attachment menu opened") }
-                    }
+                    enabled = participant != null && state.userId != null && state.sendingPeer == null,
+                    sending = state.sendingPeer == userId
                 )
             }
         }
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(Color.Black),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(messages) { message ->
-                MessageBubble(message)
-            }
-        }
-    }
-}
-
-@Composable
-fun MessageBubble(message: ChatMessage) {
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = if (message.isMe) Alignment.CenterEnd else Alignment.CenterStart
-    ) {
-        Surface(
-            color = if (message.isMe) Color(0xFF9575CD) else Color(0xFF2A2A2A),
-            shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
-                bottomStart = if (message.isMe) 16.dp else 0.dp,
-                bottomEnd = if (message.isMe) 0.dp else 16.dp
-            )
-        ) {
-            Text(
-                text = message.text,
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                fontSize = 14.sp
-            )
-        }
-    }
-}
-
-@Composable
-fun ChatInputBar(
-    text: String,
-    onTextChange: (String) -> Unit,
-    onSend: () -> Unit,
-    onCameraClick: () -> Unit = {},
-    onGifClick: () -> Unit = {},
-    onAddClick: () -> Unit = {}
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        color = Color.Transparent
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF1A1A1A))
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onCameraClick) {
-                Icon(Icons.Default.PhotoCamera, contentDescription = "Camera", tint = Color.Gray)
-            }
-            
-            TextField(
-                value = text,
-                onValueChange = onTextChange,
-                placeholder = { Text("Message here.....", color = Color.Gray, fontSize = 14.sp) },
-                modifier = Modifier.weight(1f),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = Color.White,
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
-                )
-            )
-            
-            IconButton(onClick = if (text.isNotBlank()) onSend else onAddClick) {
-                Icon(
-                    imageVector = if (text.isNotBlank()) Icons.AutoMirrored.Filled.Send else Icons.Default.Add,
-                    contentDescription = if (text.isNotBlank()) "Send" else "Add",
-                    tint = if (text.isNotBlank()) Color(0xFF9575CD) else Color.Gray
-                )
-            }
-            
-            if (text.isBlank()) {
-                IconButton(onClick = onGifClick) {
-                    Icon(Icons.Default.Gif, contentDescription = "GIF", tint = Color.Gray)
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (state.signInRequired) {
+                ChatStatus("Sign in to chat with real users.", "Sign in", onSignInClick, Modifier.weight(1f))
+            } else {
+                state.peopleError?.let { ChatError(it, viewModel::refresh) }
+                state.messageError?.let { ChatError(it, viewModel::refresh) }
+                state.readError?.let { ChatError(it, viewModel::refresh) }
+                if (state.isLoadingPeople || state.isLoadingMessages) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ChatPurple)
+                }
+                when {
+                    messages.isEmpty() && (state.isLoadingMessages || state.isLoadingPeople) ->
+                        ChatStatus("Loading conversation…", modifier = Modifier.weight(1f))
+                    participant == null && !state.isLoadingPeople && state.peopleError == null ->
+                        ChatStatus("This person is no longer available.", modifier = Modifier.weight(1f))
+                    messages.isEmpty() && state.messageError == null ->
+                        ChatStatus("Start a conversation", modifier = Modifier.weight(1f))
+                    else -> LazyColumn(
+                        state = listState, modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(messages, key = { it.id }) { message ->
+                            MessageBubble(message, message.senderId == state.userId)
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-data class ChatMessage(
-    val text: String,
-    val isMe: Boolean,
-    val timestamp: Long = System.currentTimeMillis()
+@Composable
+private fun ChatError(message: String, retry: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(message, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.weight(1f))
+        TextButton(onClick = retry) { Text("Retry", color = ChatPurple) }
+    }
+}
+
+@Composable
+private fun ChatStatus(
+    message: String, action: String? = null, onAction: () -> Unit = {}, modifier: Modifier = Modifier
+) {
+    Box(modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(message, color = Color.LightGray)
+            if (action != null) TextButton(onClick = onAction) { Text(action, color = ChatPurple) }
+        }
+    }
+}
+
+@Composable
+fun MessageBubble(message: ChatMessage, isMe: Boolean) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart) {
+        Surface(
+            modifier = Modifier.widthIn(max = 300.dp),
+            color = if (isMe) ChatPurple else Color(0xFF2A2A2A),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(message.text, color = Color.White, fontSize = 14.sp)
+                Text(chatTimestamp(message.timestamp), color = Color.White.copy(alpha = 0.7f),
+                    fontSize = 10.sp, modifier = Modifier.align(Alignment.End))
+            }
+        }
+    }
+}
+
+@Composable
+fun ChatInputBar(
+    text: String, onTextChange: (String) -> Unit, onSend: () -> Unit,
+    enabled: Boolean = true, sending: Boolean = false
+) {
+    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        TextField(
+            value = text, onValueChange = onTextChange, enabled = enabled,
+            placeholder = { Text("Message…") }, modifier = Modifier.weight(1f),
+            maxLines = 5, shape = RoundedCornerShape(24.dp), colors = chatTextFieldColors()
+        )
+        IconButton(onClick = onSend, enabled = enabled && text.isNotBlank()) {
+            if (sending) CircularProgressIndicator(Modifier.size(24.dp), color = ChatPurple, strokeWidth = 2.dp)
+            else Icon(Icons.AutoMirrored.Filled.Send, "Send message",
+                tint = if (enabled && text.isNotBlank()) ChatPurple else Color.Gray)
+        }
+    }
+}
+
+@Composable
+private fun chatTextFieldColors() = TextFieldDefaults.colors(
+    focusedContainerColor = ChatSurface, unfocusedContainerColor = ChatSurface,
+    disabledContainerColor = ChatSurface, focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+    focusedTextColor = Color.White, unfocusedTextColor = Color.White, disabledTextColor = Color.LightGray,
+    focusedPlaceholderColor = Color.Gray, unfocusedPlaceholderColor = Color.Gray, cursorColor = ChatPurple
 )
+
+private fun chatTimestamp(timestamp: Long): String {
+    val date = Date(timestamp)
+    val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT)
+    return if (day.format(date) == day.format(Date())) DateFormat.getTimeInstance(DateFormat.SHORT).format(date)
+        else SimpleDateFormat("MMM d", Locale.getDefault()).format(date)
+}

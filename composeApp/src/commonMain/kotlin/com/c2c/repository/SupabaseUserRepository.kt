@@ -13,6 +13,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import com.c2c.model.ChatParticipant
+import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class SupabaseUserRepository : UserRepository {
     private val client = SupabaseModule.client
@@ -77,6 +82,10 @@ class SupabaseUserRepository : UserRepository {
             client.auth.signUpWith(Email) {
                 this.email = user.email
                 this.password = password
+                data = buildJsonObject {
+                    put("username", user.username)
+                    put("displayName", user.displayName)
+                }
             }
             // Supabase returns the user info. If email confirmation is required, session might be null.
             val userId = client.auth.currentUserOrNull()?.id 
@@ -220,5 +229,19 @@ class SupabaseUserRepository : UserRepository {
 
     override fun searchUsers(query: String): Result<List<User>> {
         return Result.failure(Exception("Use suspend version"))
+    }
+
+    override suspend fun getChatParticipants(): Result<List<ChatParticipant>> = withContext(Dispatchers.IO) {
+        try {
+            val userId = client.auth.currentUserOrNull()?.id
+                ?: return@withContext Result.failure(IllegalStateException("Sign in to chat with real users."))
+            Result.success(client.postgrest["profiles"].select(
+                columns = Columns.list("id", "username", "display_name", "avatar_url")
+            ) { filter { neq("id", userId) } }.decodeList<ChatParticipant>())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

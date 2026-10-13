@@ -11,6 +11,11 @@ import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 
 class MockUserRepository : UserRepository {
+    override suspend fun getChatParticipants(): Result<List<ChatParticipant>> = Result.success(
+        users.values.filter { it.id != currentUser.value?.id }.map {
+            ChatParticipant(it.id, it.username, it.displayName, it.avatarUrl)
+        }
+    )
     private val users = ConcurrentHashMap<String, User>()
     private val _currentUser = MutableStateFlow<User?>(null)
     override val currentUser: StateFlow<User?> = _currentUser

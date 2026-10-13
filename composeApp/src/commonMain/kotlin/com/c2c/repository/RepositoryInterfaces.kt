@@ -16,6 +16,7 @@ interface UserRepository {
     suspend fun unfollowUser(targetUserId: String): Result<Unit>
     fun getUser(userId: String): Result<User>
     fun searchUsers(query: String): Result<List<User>>
+    suspend fun getChatParticipants(): Result<List<com.c2c.model.ChatParticipant>>
 }
 
 interface PostRepository {
@@ -66,6 +67,10 @@ interface EconomyRepository {
 }
 
 interface ChatRepository {
-    suspend fun sendMessage(receiverId: String, content: String): Result<Unit>
-    fun getMessagesForUser(userId: String): StateFlow<List<com.c2c.ui.screen.ChatMessage>>
+    val state: StateFlow<com.c2c.model.ChatSessionState>
+    fun startSession(userId: String)
+    fun stopSession()
+    suspend fun refresh(): Result<Unit>
+    suspend fun sendMessage(messageId: String, receiverId: String, content: String): Result<Unit>
+    suspend fun markRead(peerId: String, messageIds: List<String>): Result<Unit>
 }
