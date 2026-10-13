@@ -187,6 +187,7 @@ ALTER TABLE public.follows ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gem_transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blooms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ml_analytics_events ENABLE ROW LEVEL SECURITY;
 
 -- Allow Public Read Access
 CREATE POLICY "Public Read Profiles" ON public.profiles FOR SELECT USING (true);
