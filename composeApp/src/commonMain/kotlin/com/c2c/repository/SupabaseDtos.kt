@@ -134,5 +134,15 @@ data class ChatMessageDto(
     @SerialName("is_read")
     val isRead: Boolean = false,
     @SerialName("created_at")
-    val createdAt: String? = null
+    val createdAt: String? = null,
+    @SerialName("media_url")
+    val mediaUrl: String? = null,
+    @SerialName("media_type")
+    val mediaType: String? = null,
+    @SerialName("view_mode")
+    val viewMode: String? = "standard",
+    @SerialName("view_count")
+    val viewCount: Int? = 0,
+    @SerialName("is_expired")
+    val isExpired: Boolean? = false
 )

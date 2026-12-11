@@ -21,7 +21,7 @@ class SupabaseStorageRepository : StorageRepository {
         } catch (e: Exception) {
             println("Storage upload fallback: ${e.message}")
             // Fallback URL if bucket is missing or network fails
-            val fallbackUrl = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1080&q=80"
+            val fallbackUrl = "https://picsum.photos/seed/${path.hashCode()}/800/800"
             Result.success(fallbackUrl)
         }
     }
@@ -30,7 +30,7 @@ class SupabaseStorageRepository : StorageRepository {
         return try {
             client.storage[bucket].publicUrl(path)
         } catch (e: Exception) {
-            "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1080&q=80"
+            "https://picsum.photos/seed/${path.hashCode()}/800/800"
         }
     }
 }

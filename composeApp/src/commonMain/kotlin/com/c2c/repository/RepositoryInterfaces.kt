@@ -72,5 +72,14 @@ interface ChatRepository {
     fun stopSession()
     suspend fun refresh(): Result<Unit>
     suspend fun sendMessage(messageId: String, receiverId: String, content: String): Result<Unit>
+    suspend fun sendMediaMessage(
+        messageId: String,
+        receiverId: String,
+        content: String,
+        mediaUrl: String,
+        mediaType: String,
+        viewMode: String
+    ): Result<Unit>
+    suspend fun updateMessageViewCount(messageId: String, newViewCount: Int, isExpired: Boolean): Result<Unit>
     suspend fun markRead(peerId: String, messageIds: List<String>): Result<Unit>
 }

@@ -180,6 +180,43 @@ class ChatViewModel(
         }
     }
 
+    fun sendMediaMessage(
+        peerId: String,
+        mediaUrl: String,
+        mediaType: String,
+        viewMode: String,
+        caption: String = ""
+    ) {
+        val userId = local.value.userId ?: return
+        if (sendJob?.isActive == true || repository.state.value.signInRequired) return
+        val messageId = UUID.randomUUID().toString()
+        val requestEpoch = epoch
+        local.update { it.copy(sendingPeer = peerId, sendError = null) }
+        sendJob = scope.launch {
+            val result = repository.sendMediaMessage(
+                messageId = messageId,
+                receiverId = peerId,
+                content = caption,
+                mediaUrl = mediaUrl,
+                mediaType = mediaType,
+                viewMode = viewMode
+            )
+            if (requestEpoch != epoch) return@launch
+            local.update { it.copy(
+                sendingPeer = null,
+                sendError = if (result.isFailure) "Media message wasn’t confirmed. Tap send to retry." else null
+            ) }
+        }
+    }
+
+    fun recordMediaViewed(messageId: String, currentViewCount: Int, maxViewsAllowed: Int) {
+        val newViewCount = currentViewCount + 1
+        val isExpired = newViewCount >= maxViewsAllowed
+        scope.launch {
+            repository.updateMessageViewCount(messageId, newViewCount, isExpired)
+        }
+    }
+
     fun clearSession() {
         bindUser(null)
         repository.stopSession()

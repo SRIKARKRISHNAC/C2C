@@ -41,6 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 import com.c2c.ui.viewmodel.PostViewModel
+import com.c2c.util.parseMediaModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -326,7 +327,11 @@ fun PostCard(
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                // Image with Double-Tap
+                // Image with Double-Tap & Media Parsing Fallback
+                val mediaModel = remember(post.mediaUrls, post.id) {
+                    parseMediaModel(post.mediaUrls.firstOrNull(), post.id)
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -350,8 +355,8 @@ fun PostCard(
                         }
                 ) {
                     AsyncImage(
-                        model = post.mediaUrls.firstOrNull(),
-                        contentDescription = null,
+                        model = mediaModel,
+                        contentDescription = "Post Media",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )

@@ -39,6 +39,22 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 
+private fun cleanErrorMessage(raw: String): String {
+    val trimmed = raw.trim()
+    return when {
+        trimmed.contains("526", ignoreCase = true) || trimmed.contains("invalid_ssl_certificate", ignoreCase = true) || trimmed.contains("cloudflare", ignoreCase = true) || trimmed.contains("hibernation", ignoreCase = true) -> {
+            "Supabase Cloud server is hibernating or updating SSL certificate. Signing in with offline session..."
+        }
+        trimmed.contains("Unable to resolve host", ignoreCase = true) || trimmed.contains("UnknownHostException", ignoreCase = true) -> {
+            "Network Connection Issue: Unable to connect to Supabase server."
+        }
+        trimmed.startsWith("{") && trimmed.endsWith("}") -> {
+            "Connection Issue: Unable to authenticate with server. Signing in with offline session..."
+        }
+        else -> trimmed
+    }
+}
+
 @Composable
 fun AuthScreen(
     viewModel: AuthViewModel,
@@ -170,7 +186,7 @@ fun LoginScreen(
             )
             
             if (errorMessage.isNotBlank()) {
-                Text(text = errorMessage, fontSize = 13.sp, color = Color.Red)
+                Text(text = cleanErrorMessage(errorMessage), fontSize = 13.sp, color = Color.Red)
             }
             
             Spacer(modifier = Modifier.height(8.dp))
@@ -345,7 +361,7 @@ fun RegisterScreen(
             AuthTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, label = "Confirm Password", leadingIcon = Icons.Default.Lock, isPassword = true, keyboardType = KeyboardType.Password)
             
             if (errorMessage.isNotBlank()) {
-                Text(text = errorMessage, fontSize = 13.sp, color = Color.Red)
+                Text(text = cleanErrorMessage(errorMessage), fontSize = 13.sp, color = Color.Red)
             }
             
             Spacer(modifier = Modifier.height(8.dp))

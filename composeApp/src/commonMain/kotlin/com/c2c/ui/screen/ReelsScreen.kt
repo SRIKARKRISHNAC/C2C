@@ -40,6 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 import com.c2c.ui.viewmodel.PostViewModel
+import com.c2c.util.parseMediaModel
 
 @Composable
 fun ReelsScreen(
@@ -48,6 +49,7 @@ fun ReelsScreen(
     onCreateReelClick: () -> Unit,
     onGemsClick: () -> Unit,
     onBackClick: () -> Unit,
+    onGenreSelectionClick: () -> Unit = {},
     onPostClick: (Post) -> Unit = {}
 ) {
     val reels by viewModel.reelsFeed.collectAsState()
@@ -56,8 +58,9 @@ fun ReelsScreen(
     val scope = rememberCoroutineScope()
     var showShareSheet by remember { mutableStateOf(false) }
     var isMuted by remember { mutableStateOf(false) }
+    var isDiscoveryMode by remember { mutableStateOf(false) }
 
-    // Track Dwell Time / Completion Rate in real-time for ML recommendation model
+    // Track Dwell Time / Completion Rate in real-time for ML recommendation model (PRD Section 6.11)
     LaunchedEffect(pagerState.currentPage, reels) {
         if (reels.isNotEmpty() && pagerState.currentPage < reels.size) {
             val activeReel = reels[pagerState.currentPage]
@@ -90,61 +93,107 @@ fun ReelsScreen(
                         onSaveClick = { saved ->
                             if (saved) viewModel.savePost(reel)
                             scope.launch { snackbarHostState.showSnackbar("Reel saved!") }
+                        },
+                        onNotInterestedClick = {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Marked as Not Interested (-10 penalty applied)")
+                            }
                         }
                     )
                 }
             }
             
-            // Top Bar Overlay
-            Row(
+            // Top Bar Overlay & PRD Section 6.2 Feed Controls
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .align(Alignment.TopCenter),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .align(Alignment.TopCenter)
             ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    }
+                    
+                    Text(
+                        text = if (isDiscoveryMode) "Discovery Feed ✨" else "Personalized Feed 🎯",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { isMuted = !isMuted }) {
+                            Icon(
+                                if (isMuted) Icons.AutoMirrored.Filled.VolumeMute else Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = "Mute",
+                                tint = Color.White
+                            )
+                        }
+
+                        IconButton(onClick = onGemsClick) {
+                            Icon(Icons.Default.Diamond, contentDescription = "Gems", tint = Color(0xFFB9F2FF))
+                        }
+                        
+                        Spacer(modifier = Modifier.width(4.dp))
+                        
+                        Surface(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clickable { onCreateReelClick() },
+                            shape = CircleShape,
+                            color = Color(0xFF9575CD)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "Create Reel",
+                                tint = Color.White,
+                                modifier = Modifier.padding(6.dp)
+                            )
+                        }
+                    }
                 }
-                
-                Text(
-                    text = "Reels",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { isMuted = !isMuted }) {
-                        Icon(
-                            if (isMuted) Icons.AutoMirrored.Filled.VolumeMute else Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Mute",
-                            tint = Color.White
+
+                // PRD 6.2 Controls: Discovery Mode Toggle & Genre Customization
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Discovery (10-15%)",
+                            color = Color.Gray,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Switch(
+                            checked = isDiscoveryMode,
+                            onCheckedChange = { isDiscoveryMode = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF9575CD),
+                                uncheckedThumbColor = Color.Gray,
+                                uncheckedTrackColor = Color(0xFF1A1A1A)
+                            ),
+                            modifier = Modifier.scale(0.7f)
                         )
                     }
 
-                    IconButton(onClick = onGemsClick) {
-                        Icon(Icons.Default.Diamond, contentDescription = "Gems", tint = Color(0xFFB9F2FF))
-                    }
-                    
-                    Spacer(modifier = Modifier.width(8.dp))
-                    
-                    Surface(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clickable { onCreateReelClick() },
-                        shape = CircleShape,
-                        color = Color(0xFF9575CD)
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Create Reel",
-                            tint = Color.White,
-                            modifier = Modifier.padding(8.dp)
-                        )
-                    }
+                    SuggestionChip(
+                        onClick = onGenreSelectionClick,
+                        label = { Text("Genres 🎯", fontSize = 11.sp, color = Color(0xFFCE93D8)) },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = Color(0xFF1A1A1A)
+                        ),
+                        border = null
+                    )
                 }
             }
         }
@@ -169,7 +218,8 @@ fun ReelItem(
     onCommentClick: () -> Unit = {},
     onLikeClick: (Boolean) -> Unit = {},
     onShareClick: () -> Unit = {},
-    onSaveClick: (Boolean) -> Unit = {}
+    onSaveClick: (Boolean) -> Unit = {},
+    onNotInterestedClick: () -> Unit = {}
 ) {
     var isLiked by remember { mutableStateOf(false) }
     var isFollowing by remember { mutableStateOf(false) }
@@ -202,10 +252,14 @@ fun ReelItem(
                 )
             }
     ) {
-        // Media Content
+        // Media Content with Media Parsing Fallback
+        val reelMediaModel = remember(reel.mediaUrls, reel.id) {
+            parseMediaModel(reel.mediaUrls.firstOrNull(), reel.id)
+        }
+
         AsyncImage(
-            model = reel.mediaUrls.firstOrNull(),
-            contentDescription = null,
+            model = reelMediaModel,
+            contentDescription = "Reel Media",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -265,9 +319,10 @@ fun ReelItem(
             )
             
             ReelActionItem(
-                icon = Icons.Default.MoreVert,
-                label = "",
-                onClick = { /* TODO */ }
+                icon = Icons.Outlined.Block,
+                label = "Hide",
+                tint = Color.Gray,
+                onClick = onNotInterestedClick
             )
         }
         

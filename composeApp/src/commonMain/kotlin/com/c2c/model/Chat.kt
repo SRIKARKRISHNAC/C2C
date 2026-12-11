@@ -19,7 +19,12 @@ data class ChatMessage(
     val receiverId: String,
     val text: String,
     val timestamp: Long,
-    val isRead: Boolean
+    val isRead: Boolean,
+    val mediaUrl: String? = null,
+    val mediaType: String? = null, // "image" or "video"
+    val viewMode: String = "standard", // "standard", "view_once", "view_twice"
+    val viewCount: Int = 0,
+    val isExpired: Boolean = false
 )
 
 data class ConversationSummary(

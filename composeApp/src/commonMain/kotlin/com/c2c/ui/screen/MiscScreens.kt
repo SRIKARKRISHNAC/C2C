@@ -33,6 +33,11 @@ import com.c2c.ui.component.*
 import com.c2c.ui.viewmodel.AuthViewModel
 import com.c2c.ui.component.ShareBottomSheet
 import com.c2c.ui.viewmodel.PostViewModel
+import com.c2c.util.parseMediaModel
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import android.net.Uri
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -169,20 +174,37 @@ fun CreatePostScreen(
     viewModel: PostViewModel,
     onBackClick: () -> Unit
 ) {
+    val context = LocalContext.current
     var caption by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(ContentCategory.Travel) }
     var selectedType by remember { mutableStateOf(ContentType.Image) }
     var tags by remember { mutableStateOf("#vibe #c2c") }
     var isPosting by remember { mutableStateOf(false) }
 
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedBytes by remember { mutableStateOf<ByteArray?>(null) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            selectedUri = uri
+            try {
+                selectedBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     val mediaPresets = remember {
         listOf(
-            "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1080&q=80",
-            "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1080&q=80",
-            "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1080&q=80",
-            "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=1080&q=80",
-            "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=1080&q=80",
-            "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=1080&q=80"
+            "https://picsum.photos/seed/travel_preset/800/800",
+            "https://picsum.photos/seed/tech_preset/800/800",
+            "https://picsum.photos/seed/food_preset/800/800",
+            "https://picsum.photos/seed/gaming_preset/800/800",
+            "https://picsum.photos/seed/art_preset/800/800",
+            "https://picsum.photos/seed/fitness_preset/800/800"
         )
     }
     var selectedMediaUrl by remember { mutableStateOf(mediaPresets.first()) }
@@ -206,7 +228,7 @@ fun CreatePostScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             C2CTopAppBar(
-                title = if (selectedType == ContentType.ShortVideo) "Create Reel" else "Create Post",
+                title = if (selectedType == ContentType.ShortVideo) "Create Reel 🎥" else "Create Post 🚀",
                 showBackButton = true,
                 onBackClick = onBackClick,
                 onNotificationsClick = null,
@@ -250,26 +272,76 @@ fun CreatePostScreen(
                 }
             }
 
-            // Media Preview & Selector
-            Text("Selected Media Preview", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            // Gallery Pick & Media Preview Box
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Selected Media Preview", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                TextButton(
+                    onClick = {
+                        galleryLauncher.launch(if (selectedType == ContentType.ShortVideo) "video/*" else "image/*")
+                    }
+                ) {
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color(0xFF00C853), modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Open Gallery", color = Color(0xFF00C853), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(230.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color(0xFF1A1A1A))
+                    .border(2.dp, if (selectedUri != null) Color(0xFF00C853) else Color(0xFF333333), RoundedCornerShape(20.dp))
+                    .clickable {
+                        galleryLauncher.launch(if (selectedType == ContentType.ShortVideo) "video/*" else "image/*")
+                    },
+                contentAlignment = Alignment.Center
             ) {
-                coil3.compose.AsyncImage(
-                    model = selectedMediaUrl,
-                    contentDescription = "Preview",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (selectedUri != null) {
+                    coil3.compose.AsyncImage(
+                        model = selectedUri,
+                        contentDescription = "Preview",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    coil3.compose.AsyncImage(
+                        model = selectedMediaUrl,
+                        contentDescription = "Preview",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = if (selectedType == ContentType.ShortVideo) Icons.Default.VideoLibrary else Icons.Default.AddPhotoAlternate,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = if (selectedType == ContentType.ShortVideo) "Tap to Select Video Reel from Gallery 🎥" else "Tap to Select Photo from Gallery 📷",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
             }
 
             // Media Presets Horizontal Carousel
             Column {
-                Text("Pick Media Style", color = Color.Gray, fontSize = 12.sp)
+                Text("Or Pick Online Style Preset", color = Color.Gray, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -282,10 +354,16 @@ fun CreatePostScreen(
                                 .clip(RoundedCornerShape(12.dp))
                                 .border(
                                     2.dp,
-                                    if (selectedMediaUrl == url) Color(0xFF9575CD) else Color.Transparent,
+                                    if (selectedUri == null && selectedMediaUrl == url) Color(0xFF9575CD) else Color.Transparent,
                                     RoundedCornerShape(12.dp)
                                 )
-                                .clickable { if (!isPosting) selectedMediaUrl = url }
+                                .clickable {
+                                    if (!isPosting) {
+                                        selectedUri = null
+                                        selectedBytes = null
+                                        selectedMediaUrl = url
+                                    }
+                                }
                         ) {
                             coil3.compose.AsyncImage(
                                 model = url,
@@ -317,19 +395,40 @@ fun CreatePostScreen(
                 minLines = 3
             )
 
-            // Category Selection
+            // Category & PRD Section 6.3 Genre Classification (1 to 3 Required)
+            val genreList = remember {
+                listOf(
+                    "Gaming", "Technology", "Entertainment", "Lifestyle",
+                    "Education", "Sports", "Art", "Food", "Valorant", "AI", "Recipes"
+                )
+            }
+            val selectedGenres = remember { mutableStateListOf("Technology") }
+
             Column {
-                Text("Select Category", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Genre Classification (1 to 3 required)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("(${selectedGenres.size}/3)", color = Color(0xFF9575CD), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    categories.forEach { category ->
+                    genreList.forEach { genre ->
+                        val isSelected = selectedGenres.contains(genre)
                         FilterChip(
-                            selected = selectedCategory == category,
-                            onClick = { if (!isPosting) selectedCategory = category },
-                            label = { Text(category.name) },
+                            selected = isSelected,
+                            onClick = {
+                                if (!isPosting) {
+                                    if (isSelected) {
+                                        if (selectedGenres.size > 1) selectedGenres.remove(genre)
+                                    } else {
+                                        if (selectedGenres.size < 3) selectedGenres.add(genre)
+                                    }
+                                }
+                            },
+                            label = { Text(genre) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFF9575CD),
                                 selectedLabelColor = Color.White,
@@ -365,33 +464,53 @@ fun CreatePostScreen(
 
             Button(
                 onClick = {
-                    val author = currentUser?.displayName ?: currentUser?.username ?: "Guest"
+                    val author = currentUser?.displayName ?: currentUser?.username ?: "Creator"
                     isPosting = true
+                    val mediaUrlToUse = when {
+                        selectedUri != null -> selectedUri.toString()
+                        selectedMediaUrl.isNotBlank() -> selectedMediaUrl
+                        else -> "https://picsum.photos/seed/${caption.hashCode()}/800/800"
+                    }
                     val newPost = Post(
-                        id = "", // Will be generated
+                        id = "", // Will be generated by Supabase
                         authorId = author,
                         contentType = selectedType,
-                        mediaUrls = listOf(selectedMediaUrl),
+                        mediaUrls = listOf(mediaUrlToUse),
                         caption = caption.ifBlank { "Sharing new update! #c2c" },
                         category = selectedCategory,
                         tags = tags.split(" ").filter { it.isNotBlank() },
-                        metrics = PostMetrics(views = 1, likes = 1)
+                        metrics = PostMetrics(views = 1, likes = 0)
                     )
-                    viewModel.createPost(
-                        post = newPost,
-                        onSuccess = {
-                            isPosting = false
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Published successfully!")
-                                delay(1.seconds)
-                                onBackClick()
-                            }
-                        },
-                        onError = { error ->
-                            isPosting = false
-                            scope.launch { snackbarHostState.showSnackbar(error) }
+
+                    val onCompleteSuccess: () -> Unit = {
+                        isPosting = false
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Published successfully to all accounts!")
+                            delay(1.seconds)
+                            onBackClick()
                         }
-                    )
+                    }
+
+                    val onCompleteError: (String) -> Unit = { error ->
+                        isPosting = false
+                        scope.launch { snackbarHostState.showSnackbar(error) }
+                    }
+
+                    if (selectedBytes != null) {
+                        viewModel.uploadMediaAndCreatePost(
+                            post = newPost,
+                            mediaBytes = selectedBytes!!,
+                            isVideo = selectedType == ContentType.ShortVideo,
+                            onSuccess = onCompleteSuccess,
+                            onError = onCompleteError
+                        )
+                    } else {
+                        viewModel.createPost(
+                            post = newPost,
+                            onSuccess = onCompleteSuccess,
+                            onError = onCompleteError
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9575CD)),
@@ -490,10 +609,14 @@ fun PostDetailScreen(post: Post, onBackClick: () -> Unit) {
                 .background(Color.Black)
         ) {
             item {
-                // Post content
+                // Post content with Media Parsing Fallback
+                val detailMediaModel = remember(post.mediaUrls, post.id) {
+                    parseMediaModel(post.mediaUrls.firstOrNull(), post.id)
+                }
+
                 AsyncImage(
-                    model = post.mediaUrls.firstOrNull(),
-                    contentDescription = null,
+                    model = detailMediaModel,
+                    contentDescription = "Post Detail Media",
                     modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(Color.DarkGray),
                     contentScale = ContentScale.Crop
                 )

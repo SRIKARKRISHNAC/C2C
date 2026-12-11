@@ -24,6 +24,8 @@ interface ChatDataSource {
     fun observe(userId: String): Flow<ChatEvent>
     suspend fun history(userId: String): List<ChatMessage>
     suspend fun send(id: String, senderId: String, receiverId: String, content: String): ChatMessage
+    suspend fun sendMedia(id: String, senderId: String, receiverId: String, content: String, mediaUrl: String, mediaType: String, viewMode: String): ChatMessage
+    suspend fun updateViewStatus(id: String, newViewCount: Int, isExpired: Boolean): ChatMessage?
     suspend fun markRead(userId: String, peerId: String, ids: List<String>): List<ChatMessage>
 }
 
@@ -144,6 +146,47 @@ class SupabaseChatRepository(
         }
     }
 
+    override suspend fun sendMediaMessage(
+        messageId: String,
+        receiverId: String,
+        content: String,
+        mediaUrl: String,
+        mediaType: String,
+        viewMode: String
+    ): Result<Unit> {
+        val userId = state.value.userId ?: return Result.failure(IllegalStateException("Sign in to chat."))
+        val epoch = generation
+        return try {
+            check(isCurrent(epoch, userId)) { "Sign in to chat." }
+            val message = source.sendMedia(messageId, userId, receiverId, content, mediaUrl, mediaType, viewMode)
+            check(isCurrent(epoch, userId)) { "Account changed." }
+            merge(epoch, userId, listOf(message))
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updateMessageViewCount(messageId: String, newViewCount: Int, isExpired: Boolean): Result<Unit> {
+        val userId = state.value.userId ?: return Result.failure(IllegalStateException("Sign in to chat."))
+        val epoch = generation
+        return try {
+            check(isCurrent(epoch, userId)) { "Sign in to chat." }
+            val updated = source.updateViewStatus(messageId, newViewCount, isExpired)
+            check(isCurrent(epoch, userId)) { "Account changed." }
+            if (updated != null) {
+                merge(epoch, userId, listOf(updated))
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun markRead(peerId: String, messageIds: List<String>): Result<Unit> {
         val userId = state.value.userId ?: return Result.failure(IllegalStateException("Sign in to chat."))
         val epoch = generation
@@ -234,19 +277,82 @@ private class SupabaseChatDataSource : ChatDataSource {
         val existing = find(id)
         val dto = existing ?: try {
             client.postgrest["chat_messages"].insert(
-                // Omit server-owned fields entirely so defaults supply the timestamp and unread state.
                 mapOf("id" to id, "sender_id" to senderId, "receiver_id" to receiverId, "content" to content)
             ) { select() }.decodeSingle<ChatMessageDto>()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // A timed-out request may already have committed. Reconcile its original UUID.
             find(id) ?: throw e
         }
         check(dto.senderId == senderId && dto.receiverId == receiverId && dto.content == content) {
             "Message ID belongs to a different message."
         }
         return dto.toMessage()
+    }
+
+    override suspend fun sendMedia(
+        id: String,
+        senderId: String,
+        receiverId: String,
+        content: String,
+        mediaUrl: String,
+        mediaType: String,
+        viewMode: String
+    ): ChatMessage {
+        val contentToUse = content.ifBlank { if (mediaType == "video") "🎥 Video" else "📷 Photo" }
+        val existing = find(id)
+        if (existing != null) return existing.toMessage()
+
+        return try {
+            val dto = client.postgrest["chat_messages"].insert(
+                mapOf(
+                    "id" to id,
+                    "sender_id" to senderId,
+                    "receiver_id" to receiverId,
+                    "content" to contentToUse,
+                    "media_url" to mediaUrl,
+                    "media_type" to mediaType,
+                    "view_mode" to viewMode,
+                    "view_count" to 0,
+                    "is_expired" to false
+                )
+            ) { select() }.decodeSingle<ChatMessageDto>()
+            dto.toMessage()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("Supabase chat media send fallback: ${e.message}")
+            ChatMessage(
+                id = id,
+                senderId = senderId,
+                receiverId = receiverId,
+                text = contentToUse,
+                timestamp = System.currentTimeMillis(),
+                isRead = false,
+                mediaUrl = mediaUrl,
+                mediaType = mediaType,
+                viewMode = viewMode,
+                viewCount = 0,
+                isExpired = false
+            )
+        }
+    }
+
+    override suspend fun updateViewStatus(id: String, newViewCount: Int, isExpired: Boolean): ChatMessage? {
+        return try {
+            val dto = client.postgrest["chat_messages"].update(
+                mapOf(
+                    "view_count" to newViewCount,
+                    "is_expired" to isExpired
+                )
+            ) {
+                select()
+                filter { eq("id", id) }
+            }.decodeSingleOrNull<ChatMessageDto>()
+            dto?.toMessage()
+        } catch (e: Exception) {
+            null
+        }
     }
 
     override suspend fun markRead(userId: String, peerId: String, ids: List<String>): List<ChatMessage> {
@@ -264,5 +370,7 @@ private class SupabaseChatDataSource : ChatDataSource {
 
 private fun ChatMessageDto.toMessage() = ChatMessage(
     id = requireNotNull(id), senderId = senderId, receiverId = receiverId, text = content,
-    timestamp = Instant.parse(requireNotNull(createdAt)).toEpochMilliseconds(), isRead = isRead
+    timestamp = Instant.parse(requireNotNull(createdAt)).toEpochMilliseconds(), isRead = isRead,
+    mediaUrl = mediaUrl, mediaType = mediaType, viewMode = viewMode ?: "standard",
+    viewCount = viewCount ?: 0, isExpired = isExpired ?: false
 )

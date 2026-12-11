@@ -106,7 +106,16 @@ class SupabaseUserRepository : UserRepository {
             val isHostOrNetworkError = msg.contains("Unable to resolve host", ignoreCase = true) ||
                                       msg.contains("ConnectException", ignoreCase = true) ||
                                       msg.contains("UnknownHostException", ignoreCase = true) ||
-                                      msg.contains("No address associated", ignoreCase = true)
+                                      msg.contains("No address associated", ignoreCase = true) ||
+                                      msg.contains("526", ignoreCase = true) ||
+                                      msg.contains("cloudflare", ignoreCase = true) ||
+                                      msg.contains("invalid_ssl_certificate", ignoreCase = true) ||
+                                      msg.contains("hibernation", ignoreCase = true) ||
+                                      msg.contains("SSL", ignoreCase = true) ||
+                                      msg.contains("TLS", ignoreCase = true) ||
+                                      msg.contains("502", ignoreCase = true) ||
+                                      msg.contains("503", ignoreCase = true) ||
+                                      msg.contains("504", ignoreCase = true)
 
             if (isHostOrNetworkError) {
                 // Fallback to local session so user can enter and test app seamlessly
@@ -149,7 +158,16 @@ class SupabaseUserRepository : UserRepository {
             val isHostOrNetworkError = msg.contains("Unable to resolve host", ignoreCase = true) ||
                                       msg.contains("ConnectException", ignoreCase = true) ||
                                       msg.contains("UnknownHostException", ignoreCase = true) ||
-                                      msg.contains("No address associated", ignoreCase = true)
+                                      msg.contains("No address associated", ignoreCase = true) ||
+                                      msg.contains("526", ignoreCase = true) ||
+                                      msg.contains("cloudflare", ignoreCase = true) ||
+                                      msg.contains("invalid_ssl_certificate", ignoreCase = true) ||
+                                      msg.contains("hibernation", ignoreCase = true) ||
+                                      msg.contains("SSL", ignoreCase = true) ||
+                                      msg.contains("TLS", ignoreCase = true) ||
+                                      msg.contains("502", ignoreCase = true) ||
+                                      msg.contains("503", ignoreCase = true) ||
+                                      msg.contains("504", ignoreCase = true)
 
             if (isHostOrNetworkError) {
                 val fallbackUser = createDefaultUser("user_${System.currentTimeMillis()}", email)

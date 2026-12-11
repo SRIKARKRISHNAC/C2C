@@ -234,8 +234,15 @@ REVOKE ALL ON public.chat_messages FROM authenticated;
 -- Column grants survive table-level REVOKE; clear old column privileges as well.
 REVOKE ALL (id, sender_id, receiver_id, content, is_read, created_at)
     ON public.chat_messages FROM anon, authenticated, PUBLIC;
+-- Add media attachment & view mode columns
+ALTER TABLE public.chat_messages ADD COLUMN IF NOT EXISTS media_url TEXT;
+ALTER TABLE public.chat_messages ADD COLUMN IF NOT EXISTS media_type TEXT;
+ALTER TABLE public.chat_messages ADD COLUMN IF NOT EXISTS view_mode TEXT DEFAULT 'standard';
+ALTER TABLE public.chat_messages ADD COLUMN IF NOT EXISTS view_count INT DEFAULT 0;
+ALTER TABLE public.chat_messages ADD COLUMN IF NOT EXISTS is_expired BOOLEAN DEFAULT false;
+
 GRANT SELECT, INSERT ON public.chat_messages TO authenticated;
-GRANT UPDATE (is_read) ON public.chat_messages TO authenticated;
+GRANT UPDATE (is_read, view_count, is_expired) ON public.chat_messages TO authenticated;
 
 CREATE POLICY "Participants read messages" ON public.chat_messages
     FOR SELECT TO authenticated
@@ -247,7 +254,7 @@ CREATE POLICY "Send own messages" ON public.chat_messages
         sender_id = (SELECT auth.uid())::text
         AND receiver_id <> sender_id
         AND is_read = false
-        AND length(btrim(content)) > 0
+        AND (length(btrim(content)) > 0 OR media_url IS NOT NULL)
         AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = receiver_id)
     );
 
@@ -270,3 +277,277 @@ BEGIN
         ALTER PUBLICATION supabase_realtime ADD TABLE public.chat_messages;
     END IF;
 END $$;
+
+-- 12. Supabase Storage Buckets Setup
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('posts', 'posts', true), ('reels', 'reels', true)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE POLICY "Public Read Storage Objects" ON storage.objects FOR SELECT USING (bucket_id IN ('posts', 'reels'));
+CREATE POLICY "Allow Insert Storage Objects" ON storage.objects FOR INSERT WITH CHECK (bucket_id IN ('posts', 'reels'));
+
+-- =====================================================================
+-- 13. PRD Section 6: REELS FEED & RECOMMENDATION SYSTEM
+-- =====================================================================
+
+-- 13.1 Genres Table (Parent & Subgenre Taxonomy)
+CREATE TABLE IF NOT EXISTS public.genres (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL UNIQUE,
+    parent_id UUID REFERENCES public.genres(id) ON DELETE SET NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Seed Default Parent Genres & Subgenres
+INSERT INTO public.genres (name, parent_id)
+VALUES
+    ('Gaming', NULL),
+    ('Technology', NULL),
+    ('Entertainment', NULL),
+    ('Lifestyle', NULL),
+    ('Education', NULL),
+    ('Sports', NULL),
+    ('Art', NULL),
+    ('Food', NULL)
+ON CONFLICT (name) DO NOTHING;
+
+-- Seed Subgenres
+INSERT INTO public.genres (name, parent_id)
+SELECT 'Valorant', id FROM public.genres WHERE name = 'Gaming'
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO public.genres (name, parent_id)
+SELECT 'Artificial Intelligence', id FROM public.genres WHERE name = 'Technology'
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO public.genres (name, parent_id)
+SELECT 'Cooking & Recipes', id FROM public.genres WHERE name = 'Food'
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO public.genres (name, parent_id)
+SELECT 'Fitness & Health', id FROM public.genres WHERE name = 'Lifestyle'
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO public.genres (name, parent_id)
+SELECT 'Cyberpunk & Digital Art', id FROM public.genres WHERE name = 'Art'
+ON CONFLICT (name) DO NOTHING;
+
+-- 13.2 User Explicit Genre Preferences
+CREATE TABLE IF NOT EXISTS public.user_genres (
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    genre_id UUID NOT NULL REFERENCES public.genres(id) ON DELETE CASCADE,
+    preference_weight NUMERIC(5,2) NOT NULL DEFAULT 1.0 CHECK (preference_weight BETWEEN 0 AND 3),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, genre_id)
+);
+
+-- 13.3 Reel Assigned Genres (1 to 3 genres required per Reel)
+CREATE TABLE IF NOT EXISTS public.reel_genres (
+    reel_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    genre_id UUID NOT NULL REFERENCES public.genres(id) ON DELETE CASCADE,
+    PRIMARY KEY (reel_id, genre_id)
+);
+
+-- 13.4 Bounded Learned User Genre Interest Scores
+CREATE TABLE IF NOT EXISTS public.user_genre_scores (
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    genre_id UUID NOT NULL REFERENCES public.genres(id) ON DELETE CASCADE,
+    interest_score NUMERIC(8,3) NOT NULL DEFAULT 0 CHECK (interest_score BETWEEN -50 AND 100),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, genre_id)
+);
+
+-- 13.5 Reel Session Impressions (Prevents duplicate reel exposure)
+CREATE TABLE IF NOT EXISTS public.reel_impressions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    reel_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    feed_session_id UUID,
+    position INTEGER,
+    source TEXT NOT NULL DEFAULT 'personalized' CHECK (source IN ('personalized', 'discovery', 'following')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (user_id, reel_id, feed_session_id)
+);
+
+-- 13.6 Reel Interactions History (Idempotency Keyed)
+CREATE TABLE IF NOT EXISTS public.reel_interactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    event_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    reel_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    action TEXT NOT NULL CHECK (action IN ('view', 'like', 'unlike', 'comment', 'share', 'save', 'unsave', 'skip', 'replay', 'not_interested')),
+    watch_duration_ms BIGINT NOT NULL DEFAULT 0 CHECK (watch_duration_ms >= 0),
+    completion_percentage NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (completion_percentage BETWEEN 0 AND 100),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (user_id, event_id)
+);
+
+-- Indexes for Recommendation System Performance
+CREATE INDEX IF NOT EXISTS idx_reel_genres_genre ON public.reel_genres (genre_id, reel_id);
+CREATE INDEX IF NOT EXISTS idx_user_genres_user ON public.user_genres (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_genre_scores_user ON public.user_genre_scores (user_id, interest_score DESC);
+CREATE INDEX IF NOT EXISTS idx_reel_interactions_user_date ON public.reel_interactions (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reel_impressions_user_date ON public.reel_impressions (user_id, created_at DESC);
+
+-- RLS Enablement
+ALTER TABLE public.genres ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_genres ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reel_genres ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_genre_scores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reel_impressions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reel_interactions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public Read Active Genres" ON public.genres FOR SELECT USING (is_active = true);
+CREATE POLICY "Users Read Own Genres" ON public.user_genres FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Users Manage Own Genres" ON public.user_genres FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY "Public Read Reel Genres" ON public.reel_genres FOR SELECT USING (true);
+CREATE POLICY "Creators Insert Reel Genres" ON public.reel_genres FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Users Read Own Genre Scores" ON public.user_genre_scores FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Users Manage Own Genre Scores" ON public.user_genre_scores FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY "Users Manage Own Impressions" ON public.reel_impressions FOR ALL USING (true);
+CREATE POLICY "Users Manage Own Interactions" ON public.reel_interactions FOR ALL USING (true);
+
+-- 13.7 Recommendation Ranking RPC (PRD Section 6.5 & 6.10 Formula)
+-- BaseScore = 0.35G + 0.25W + 0.20E + 0.10F + 0.10C
+CREATE OR REPLACE FUNCTION public.get_recommended_reels(
+    p_discovery BOOLEAN DEFAULT FALSE,
+    p_limit INT DEFAULT 10,
+    p_excluded_ids TEXT[] DEFAULT '{}'
+)
+RETURNS TABLE (
+    reel_id UUID,
+    author_id TEXT,
+    caption TEXT,
+    media_urls TEXT[],
+    content_type TEXT,
+    category TEXT,
+    tags TEXT[],
+    likes_count INT,
+    comments_count INT,
+    saves_count INT,
+    shares_count INT,
+    created_at TIMESTAMPTZ,
+    recommendation_score NUMERIC
+) AS $$
+DECLARE
+    v_viewer_id UUID := auth.uid();
+BEGIN
+    RETURN QUERY
+    WITH candidate_reels AS (
+        SELECT
+            p.id,
+            p.author_id,
+            p.caption,
+            p.media_urls,
+            p.content_type,
+            p.category,
+            p.tags,
+            p.likes_count,
+            p.comments_count,
+            p.saves_count,
+            p.shares_count,
+            p.created_at,
+            -- Calculate Normalized Recommendation Signals
+            COALESCE((
+                SELECT MAX(ug.preference_weight * 30.0 + COALESCE(ugs.interest_score, 0))
+                FROM public.reel_genres rg
+                JOIN public.user_genres ug ON ug.genre_id = rg.genre_id AND ug.user_id = v_viewer_id
+                LEFT JOIN public.user_genre_scores ugs ON ugs.genre_id = rg.genre_id AND ugs.user_id = v_viewer_id
+                WHERE rg.reel_id = p.id
+            ), 15.0) AS score_G,
+
+            -- Watch Satisfaction W (25%)
+            LEAST(100.0, (p.likes_count * 3.0 + p.saves_count * 5.0)) AS score_W,
+
+            -- Meaningful Engagement E (20%)
+            LEAST(100.0, (p.saves_count * 5.0 + p.shares_count * 6.0 + p.comments_count * 4.0 + p.likes_count * 3.0)) AS score_E,
+
+            -- Freshness F (10%)
+            GREATEST(0.0, 100.0 - (EXTRACT(EPOCH FROM (NOW() - p.created_at)) / 3600.0) * 2.0) AS score_F,
+
+            -- Creator Affinity C (10%)
+            COALESCE((
+                SELECT COUNT(*) * 10.0
+                FROM public.follows f
+                WHERE f.follower_id = v_viewer_id::text AND f.following_id = p.author_id
+            ), 0.0) AS score_C
+        FROM public.posts p
+        WHERE (p.content_type = 'ShortVideo' OR 'reel' = ANY(p.tags) OR 'reels' = ANY(p.tags))
+          AND p.id::text NOT IN (SELECT UNNEST(p_excluded_ids))
+    )
+    SELECT
+        cr.id AS reel_id,
+        cr.author_id,
+        cr.caption,
+        cr.media_urls,
+        cr.content_type,
+        cr.category,
+        cr.tags,
+        cr.likes_count,
+        cr.comments_count,
+        cr.saves_count,
+        cr.shares_count,
+        cr.created_at,
+        ROUND((0.35 * cr.score_G + 0.25 * cr.score_W + 0.20 * cr.score_E + 0.10 * cr.score_F + 0.10 * cr.score_C)::numeric, 2) AS recommendation_score
+    FROM candidate_reels cr
+    ORDER BY recommendation_score DESC, cr.created_at DESC
+    LIMIT p_limit;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 13.8 Interaction Learning & Score Update RPC (PRD Section 6.11)
+CREATE OR REPLACE FUNCTION public.record_reel_interaction(
+    p_event_id TEXT,
+    p_reel_id TEXT,
+    p_action TEXT,
+    p_watch_ms BIGINT DEFAULT 0,
+    p_completion NUMERIC DEFAULT 0.0
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_user_id UUID := auth.uid();
+    v_action_weight NUMERIC := 0.0;
+    v_genre_record RECORD;
+BEGIN
+    IF v_user_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    -- Map action to weights (PRD 6.5)
+    v_action_weight := CASE p_action
+        WHEN 'view' THEN 3.0
+        WHEN 'replay' THEN 4.0
+        WHEN 'like' THEN 3.0
+        WHEN 'comment' THEN 4.0
+        WHEN 'save' THEN 5.0
+        WHEN 'share' THEN 6.0
+        WHEN 'follow' THEN 5.0
+        WHEN 'skip' THEN -2.0
+        WHEN 'not_interested' THEN -10.0
+        ELSE 0.0
+    END;
+
+    -- Record Event (Idempotent by user_id, event_id)
+    INSERT INTO public.reel_interactions (event_id, user_id, reel_id, action, watch_duration_ms, completion_percentage)
+    VALUES (p_event_id::UUID, v_user_id, p_reel_id::UUID, p_action, p_watch_ms, p_completion)
+    ON CONFLICT (user_id, event_id) DO NOTHING;
+
+    -- Update Bounded Learned Genre Scores for Reel's assigned genres
+    FOR v_genre_record IN
+        SELECT genre_id FROM public.reel_genres WHERE reel_id = p_reel_id::UUID
+    LOOP
+        INSERT INTO public.user_genre_scores (user_id, genre_id, interest_score)
+        VALUES (v_user_id, v_genre_record.genre_id, v_action_weight)
+        ON CONFLICT (user_id, genre_id) DO UPDATE
+        SET interest_score = GREATEST(-50.0, LEAST(100.0, public.user_genre_scores.interest_score + v_action_weight)),
+            updated_at = NOW();
+    END LOOP;
+
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+

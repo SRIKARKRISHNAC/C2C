@@ -168,7 +168,18 @@ fun AppNavHost(
             
             composable("post/{postId}") { backStackEntry ->
                 val postId = backStackEntry.arguments?.getString("postId") ?: ""
-                PostDetailScreen(post = generateMockPost(postId), onBackClick = { navController.popBackStack() })
+                val homePosts by postViewModel.homeFeed.collectAsState()
+                val reelsPosts by postViewModel.reelsFeed.collectAsState()
+                val userPosts by postViewModel.userPosts.collectAsState()
+                
+                val realPost = remember(postId, homePosts, reelsPosts, userPosts) {
+                    homePosts.find { it.id == postId }
+                        ?: reelsPosts.find { it.id == postId }
+                        ?: userPosts.find { it.id == postId }
+                        ?: generateMockPost(postId)
+                }
+                
+                PostDetailScreen(post = realPost, onBackClick = { navController.popBackStack() })
             }
             
             composable("settings") {
@@ -246,6 +257,10 @@ fun AppNavHost(
                 )
             }
 
+            composable("genre_selection") {
+                GenreSelectionScreen(onBackClick = { navController.popBackStack() })
+            }
+
             composable("reels") {
                 ReelsScreen(
                     viewModel = postViewModel,
@@ -253,6 +268,7 @@ fun AppNavHost(
                     onCreateReelClick = { navController.navigate("create_post") },
                     onGemsClick = { navController.navigate("gems") },
                     onBackClick = { navController.popBackStack() },
+                    onGenreSelectionClick = { navController.navigate("genre_selection") },
                     onPostClick = { post -> navController.navigate("post/${post.id}") }
                 )
             }
